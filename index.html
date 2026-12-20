@@ -968,6 +968,65 @@
             visEl.style.background = "#4f46e5";
         }
     }
+    // Bereken die presiese Omer-begindatum (1ste dag van die week ná die eerste Shabbat ná OB)
+    function getOmerStartAbsoluteDay() {
+        const currentParts = startDateStr.split('-').map(Number);
+        const currentDay1Main = new Date(currentParts[0], currentParts[1] - 1, currentParts[2] + 1);
+        
+        const approxDaysOffset = (currentMonth - 1) * 30;
+        const month1Day1Weekday = (((currentDay1Main.getDay() - approxDaysOffset) % 7) + 7) % 7;
+        const day21Weekday = (month1Day1Weekday + 20) % 7;
+        
+        let daysToShabbat = (6 - day21Weekday + 7) % 7;
+        if (daysToShabbat === 0) daysToShabbat = 7;
+
+        const shabbatAfterOB = 21 + daysToShabbat;
+        const omerDay1 = shabbatAfterOB + 1;
+        return { shabbatAfterOB, omerDay1 };
+    }
+
+    // Outomatiese Bybelse siklusse (Brood-siklus, Omer-telling, Vloed & Sinai)
+    function getAutoBiblicalCycles(m, d) {
+        const absBibDay = (m - 1) * 30 + d;
+        let badges = [];
+
+        if (m >= 1 && m <= 3) {
+            const { shabbatAfterOB, omerDay1 } = getOmerStartAbsoluteDay();
+
+            if (m === 1 && d >= 15 && d <= 21) {
+                badges.push(`OB Brood: ${d - 14}/7`);
+            }
+            else if (m === 1 && d > 21 && d <= shabbatAfterOB) {
+                badges.push(d === shabbatAfterOB ? `Shabbat (Wag op Offer)` : `Geen Nuwe Graan`);
+            }
+            if (absBibDay >= omerDay1 && absBibDay < omerDay1 + 50) {
+                const omerCount = absBibDay - omerDay1 + 1;
+                if (omerCount === 1) badges.push(`Omer 1/50 (Eerstelinge)`);
+                else if (omerCount === 50) badges.push(`SHAVUOT: 50/50 ✓`);
+                else badges.push(`Omer: ${omerCount}/50`);
+            }
+        }
+
+        if (absBibDay >= 47 && absBibDay <= 86) {
+            const rainDay = absBibDay - 46;
+            badges.push(rainDay === 40 ? `Reën Stop: 40/40 ✓` : `40d Reën: ${rainDay}/40`);
+        }
+        if (absBibDay >= 47 && absBibDay <= 197) {
+            const floodDay = absBibDay - 46;
+            badges.push(floodDay === 150 ? `Ark Vas: 150/150 ✓` : `Waters: ${floodDay}/150`);
+        }
+        if (absBibDay >= 67 && absBibDay <= 106) {
+            badges.push(`Sinai (1): ${absBibDay - 66}/40`);
+        }
+        if (absBibDay >= 151 && absBibDay <= 190) {
+            badges.push(`Sinai (2): ${absBibDay - 150}/40`);
+        }
+        if (m === 7 && d >= 15 && d <= 21) {
+            badges.push(`Sukkot: ${d - 14}/7`);
+        }
+
+        return badges;
+    }
 
     function renderCalendar() {
         const grid = document.getElementById('calendarGrid');
@@ -1022,6 +1081,13 @@
 
             // Visuele Siklus-teller berekening
             let cycleHtml = "";
+            const showAuto = document.getElementById('autoCyclesToggle') ? document.getElementById('autoCyclesToggle').checked : true;
+            if (showAuto && currentMonth <= 12) {
+                getAutoBiblicalCycles(currentMonth, d).forEach(txt => {
+                    cycleHtml += `<div class="cycle-badge">${txt}</div>`;
+                });
+            }
+
             if (cycleStartObj && cycleLength > 0) {
                 const diffDays = Math.round((cellMain - cycleStartObj) / (1000 * 60 * 60 * 24)) + 1;
                 if (diffDays >= 1 && diffDays <= cycleLength) {
