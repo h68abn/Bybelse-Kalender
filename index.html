@@ -1023,7 +1023,7 @@
             // Visuele Siklus-teller berekening
             let cycleHtml = "";
             if (cycleStartObj && cycleLength > 0) {
-                const diffDays = Math.round((cellmain - cycleStartObj) / (1000 * 60 * 60 * 24)) + 1;
+                const diffDays = Math.round((cellMain - cycleStartObj) / (1000 * 60 * 60 * 24)) + 1;
                 if (diffDays >= 1 && diffDays <= cycleLength) {
                     const isEnd = diffDays === cycleLength;
                     cycleHtml = `<div class="cycle-badge ${isEnd ? 'end' : ''}">Siklus: ${diffDays}/${cycleLength}${isEnd ? ' ✓' : ''}</div>`;
