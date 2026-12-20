@@ -353,24 +353,28 @@
             </button>
         </div>
 
-        <!-- 4. Visuele Siklus Teller -->
+                <!-- 4. Visuele Siklus Teller -->
         <div class="card">
             <h3>4. Visuele Siklus-teller</h3>
+            <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem; margin-top:4px; cursor:pointer;">
+                <input type="checkbox" id="autoCyclesToggle" checked onchange="saveAndUpdate()" style="width:auto; margin:0;">
+                <span>Wys Bybelse siklusse outomaties</span>
+            </label>
             <select id="cyclePreset" onchange="applyCyclePreset()">
-                <option value="none">Geen Siklus Aktief</option>
-                <option value="40">40 Dae Siklus (Reën / Sinai / Vas)</option>
-                <option value="50">50 Dae Omer-telling (na Shavuot)</option>
-                <option value="7">7 Dae Fees / Reiniging</option>
-                <option value="custom">Eie aantal dae...</option>
+                <option value="none">Geen Eie Siklus</option>
+                <option value="40">Eie: 40 Dae Siklus</option>
+                <option value="50">Eie: 50 Dae Telling</option>
+                <option value="7">Eie: 7 Dae Siklus</option>
+                <option value="custom">Eie: Kies aantal dae...</option>
             </select>
             <div class="btn-row" id="customCycleRow" style="display:none;">
                 <input type="number" id="customCycleDays" min="2" max="400" value="40" onchange="saveAndUpdate()">
             </div>
             <button onclick="startCycleOnSelectedDay()">
-                ▶ Begin Siklus op Gekose Dag (<span id="lblSelectedDay">10</span>)
+                ▶ Begin Eie Siklus op Dag <span id="lblSelectedDay">10</span>
             </button>
         </div>
-    </div>
+
 
     <!-- Aansig Skakelaar -->
     <div class="tabs">
