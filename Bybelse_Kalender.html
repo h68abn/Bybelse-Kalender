@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="af">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bybelse Maan-, Shabbat- & Aviv-Kalender</title>
+    <style>
+        :root {
+            --bg-color: #0f172a;
+            --card-bg: #1e293b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #eab308;
+            --accent-hover: #ca8a04;
+            --border: #334155;
+            --today-border: #22c55e;
+            --cycle-color: #38bdf8;
+        }
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .container { max-width: 980px; width: 100%; }
+        header {
+            text-align: center;
+            margin-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 15px;
+        }
+        h1 { margin: 0; color: var(--accent); font-size: 1.8rem; }
+        p.subtitle { margin: 5px 0 0; color: var(--text-muted); font-size: 0.95rem; }
+
+        /* Lewendige Sononder & Vandag Status Balk */
+        .live-banner {
+            background: linear-gradient(90deg, #1e293b 0%, #172554 100%);
+            border: 1px solid var(--accent);
+            border-radius: 10px;
+            padding: 15px 20px;
+            margin-bottom: 20px;
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+        }
+        .live-today-title { font-size: 1.2rem; font-weight: bold; color: var(--accent); }
+        .live-sub { font-size: 0.85rem; color: var(--text-muted); margin-top: 3px; }
+        .sunset-box {
+            text-align: right;
+            background: rgba(0,0,0,0.3);
+            padding: 8px 14px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+        .sunset-timer { font-size: 1.1rem; font-weight: bold; color: #38bdf8; font-family: monospace; }
+        
+        /* Beheerpaneel */
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+        .card {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 15px;
+        }
+        .card h3 { margin: 0 0 8px; font-size: 0.95rem; color: var(--accent); }
+        
+        button, select, input[type="text"], input[type="date"], input[type="number"] {
+            background-color: #0f172a;
+            color: var(--text-main);
+            border: 1px solid #475569;
+            padding: 7px 10px;
+            border-radius: 6px;
+            font-size: 0.88rem;
+            width: 100%;
+            margin-top: 6px;
+            transition: 0.2s;
+        }
+        button { background-color: var(--border); cursor: pointer; }
+        button:hover { background-color: #475569; }
+        button.primary {
+            background-color: var(--accent);
+            color: #000;
+            font-weight: bold;
+            border: none;
+        }
+        button.primary:hover { background-color: var(--accent-hover); }
+        button.today-btn {
+            background-color: #15803d;
+            color: white;
+            font-weight: bold;
+            border: none;
+            width: auto;
+            margin-top: 0;
+        }
+        button.today-btn:hover { background-color: #166534; }
+
+        .btn-row { display: flex; gap: 6px; }
+
+        /* Maan Status */
+        .moon-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.85rem;
+            margin-top: 6px;
+        }
+        .badge {
+            background: #0284c7;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.78rem;
+            font-weight: bold;
+        }
+
+        /* Tabs */
+        .tabs { display: flex; gap: 10px; margin-bottom: 15px; }
+        .tab-btn {
+            flex: 1;
+            padding: 10px;
+            font-weight: bold;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            color: var(--text-muted);
+        }
+        .tab-btn.active {
+            background-color: var(--accent);
+            color: #000;
+            border-color: var(--accent);
+        }
+
+        /* Kalender Rooster */
+        .calendar-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+        .day-name {
+            text-align: center;
+            font-weight: bold;
+            color: var(--text-muted);
+            padding: 6px 2px;
+            font-size: 0.82rem;
+            background: rgba(0,0,0,0.2);
+            border-radius: 6px;
+        }
+        .day-name.shabbat-hdr {
+            color: var(--accent);
+            border: 1px solid rgba(234, 179, 8, 0.3);
+        }
+        .day-cell {
+            background-color: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            min-height: 92px;
+            padding: 8px;
+            cursor: pointer;
+            position: relative;
+            transition: 0.2s;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .day-cell.empty {
+            background-color: rgba(15, 23, 42, 0.4);
+            border: 1px dashed #1e293b;
+            cursor: default;
+        }
+        .day-cell:not(.empty):hover { border-color: var(--accent); }
+        .day-cell.selected {
+            border: 2px solid var(--accent);
+            background-color: #27354f;
+        }
+        .day-cell.today {
+            border: 2px solid var(--today-border);
+            box-shadow: 0 0 10px rgba(34, 197, 94, 0.25);
+        }
+        .day-cell.shabbat-col { background-color: #172554; }
+        .day-cell.prep-col { background-color: #1e2538; }
+        
+        .bib-num { font-size: 1.2rem; font-weight: bold; }
+        .greg-date { font-size: 0.72rem; color: var(--text-muted); }
+        .today-tag {
+            background: var(--today-border);
+            color: #000;
+            font-size: 0.65rem;
+            font-weight: bold;
+            padding: 1px 5px;
+            border-radius: 4px;
+            display: inline-block;
+            margin-left: 4px;
+        }
+        .cycle-badge {
+            background: rgba(56, 189, 248, 0.18);
+            border: 1px solid var(--cycle-color);
+            color: #7dd3fc;
+            font-size: 0.7rem;
+            font-weight: bold;
+            padding: 2px 5px;
+            border-radius: 4px;
+            margin-top: 4px;
+            text-align: center;
+        }
+        .cycle-badge.end {
+            background: #0284c7;
+            color: #fff;
+        }
+        .event-dot {
+            width: 9px;
+            height: 9px;
+            background-color: var(--accent);
+            border-radius: 50%;
+            position: absolute;
+            top: 8px;
+            right: 8px;
+        }
+
+        /* Bybel Verwysing Paneel */
+        .scripture-box {
+            margin-top: 20px;
+            background-color: var(--card-bg);
+            border-left: 4px solid var(--accent);
+            padding: 20px;
+            border-radius: 8px;
+        }
+        .scripture-box h2 { margin: 0 0 10px; font-size: 1.3rem; }
+        .scripture-item {
+            background: rgba(0,0,0,0.25);
+            padding: 12px;
+            border-radius: 6px;
+            margin-top: 10px;
+            border: 1px solid #334155;
+        }
+        .scripture-ref { color: var(--accent); font-weight: bold; }
+        .calc-tag {
+            background: #7c3aed;
+            color: white;
+            font-size: 0.75rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            margin-right: 6px;
+            font-weight: bold;
+        }
+
+        /* Lys aansig */
+        .list-item {
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border);
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+        .list-date-badge {
+            display: inline-block;
+            background: var(--accent);
+            color: #000;
+            font-weight: bold;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 0.85rem;
+            margin-bottom: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Bybelse Maan-, Shabbat- & Aviv-Kalender</h1>
+        <p class="subtitle">Onafhanklike 7-dae Shabbat-siklus, Maanwaarneming (Rosh Chodesh) & Visuele Siklus-tellers</p>
+    </header>
+
+    <!-- LEWENDIGE SONONDER & VANDAG BALK -->
+    <div class="live-banner">
+        <div>
+            <div class="live-today-title" id="liveTodayText">Bereken vandag se Bybelse datum...</div>
+            <div class="live-sub" id="liveGregText">--</div>
+            <div style="margin-top:8px;">
+                <button class="today-btn" onclick="jumpToToday()">📍 Spring na Vandag</button>
+            </div>
+        </div>
+        <div class="sunset-box">
+            <div style="font-size:0.8rem; color:var(--text-muted);" id="sunsetLocLabel">Sononder Aftelling:</div>
+            <div class="sunset-timer" id="sunsetCountdown">--:--:--</div>
+            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">Volgende dag begin met sononder</div>
+        </div>
+    </div>
+
+    <div class="controls">
+        <!-- 1. Ligging & Maan Waarneming -->
+        <div class="card">
+            <h3>1. Maanwaarneming Ligging</h3>
+            <select id="locationSelect" onchange="saveAndUpdate()">
+                <option value="jerusalem">Jerusalem, Israel (IST/IDT)</option>
+                <option value="local">Plaaslik - Noord-Kaap / SA (SAST)</option>
+            </select>
+            <div class="moon-info">
+                <span>Maan Ouderdom:</span>
+                <strong id="moonAge">-- dae</strong>
+            </div>
+            <div class="moon-info">
+                <span>Beligting:</span>
+                <strong id="moonIllum">--%</strong>
+            </div>
+            <div class="moon-info">
+                <span>Fase:</span>
+                <span class="badge" id="moonVisibility">Bereken...</span>
+            </div>
+        </div>
+
+        <!-- 2. Aviv / Nuwe Jaar Skakelaar -->
+        <div class="card">
+            <h3>2. Aviv (Gars) & Maand</h3>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">
+                Gars ryp in Israel? Wissel Maand 1 / 13:
+            </p>
+            <button class="primary" onclick="toggleAviv()">
+                Toggle Aviv (<span id="avivStatus">Maand 10</span>)
+            </button>
+            <div class="btn-row">
+                <button onclick="prevMonth()">◀ Vorige</button>
+                <button onclick="nextMonth()">Volgende ▶</button>
+            </div>
+        </div>
+
+        <!-- 3. Rosh Chodesh / Nuwemaan Knoppie -->
+        <div class="card">
+            <h3>3. Nuwemaan (Rosh Chodesh)</h3>
+            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">
+                Aand van sononder waarop sekel gesien is:
+            </p>
+            <input type="date" id="roshChodeshDate" onchange="setStartDate()">
+            <button onclick="toggleMonthLength()">
+                Maand Lengte: <strong id="monthLenText">30 Dae</strong>
+            </button>
+        </div>
+
+        <!-- 4. Visuele Siklus Teller -->
+        <div class="card">
+            <h3>4. Visuele Siklus-teller</h3>
+            <select id="cyclePreset" onchange="applyCyclePreset()">
+                <option value="none">Geen Siklus Aktief</option>
+                <option value="40">40 Dae Siklus (Reën / Sinai / Vas)</option>
+                <option value="50">50 Dae Omer-telling (na Shavuot)</option>
+                <option value="7">7 Dae Fees / Reiniging</option>
+                <option value="custom">Eie aantal dae...</option>
+            </select>
+            <div class="btn-row" id="customCycleRow" style="display:none;">
+                <input type="number" id="customCycleDays" min="2" max="400" value="40" onchange="saveAndUpdate()">
+            </div>
+            <button onclick="startCycleOnSelectedDay()">
+                ▶ Begin Siklus op Gekose Dag (<span id="lblSelectedDay">10</span>)
+            </button>
+        </div>
+    </div>
+
+    <!-- Aansig Skakelaar -->
+    <div class="tabs">
+        <button class="tab-btn active" id="tabCal" onclick="switchTab('calendar')">📅 Kalender Aansig</button>
+        <button class="tab-btn" id="tabList" onclick="switchTab('list')">📜 Soek Alle Bybelse Datums (Bekend & Berekend)</button>
+    </div>
+
+    <!-- KALENDER AANSIG -->
+    <div id="calendarView">
+        <div class="card">
+            <div class="calendar-header">
+                <h2 id="calendarTitle" style="margin:0; color:var(--accent);">--</h2>
+                <span id="gregorianRange" style="color:var(--text-muted); font-size:0.88rem;"></span>
+            </div>
+            <div class="calendar-grid">
+                <div class="day-name">1ste Dag<br><span style="font-size:0.7rem; font-weight:normal;">(Son)</span></div>
+                <div class="day-name">2de Dag<br><span style="font-size:0.7rem; font-weight:normal;">(Ma)</span></div>
+                <div class="day-name">3de Dag<br><span style="font-size:0.7rem; font-weight:normal;">(Di)</span></div>
+                <div class="day-name">4de Dag<br><span style="font-size:0.7rem; font-weight:normal;">(Wo)</span></div>
+                <div class="day-name">5de Dag<br><span style="font-size:0.7rem; font-weight:normal;">(Do)</span></div>
+                <div class="day-name">6de Dag<br><span style="font-size:0.7rem; font-weight:normal;">(Shabbat Voorb.)</span></div>
+                <div class="day-name shabbat-hdr">7de Dag<br><span style="font-size:0.75rem;">SHABBAT</span></div>
+            </div>
+            <div class="calendar-grid" id="calendarGrid" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="scripture-box">
+            <h2 id="selectedDayTitle">Kies 'n dag op die kalender</h2>
+            <div id="scriptureContent"></div>
+        </div>
+    </div>
+
+    <!-- VOLLEDIGE LYS & SOEK AANSIG -->
+    <div id="listView" style="display:none;">
+        <div class="card">
+            <h3>Deursoek alle Bybelse datums & berekende tydstippe</h3>
+            <input type="text" id="searchInput" onkeyup="renderFullList()" placeholder="Tik 'n sleutelwoord in (bv. Noag, reën, ark, Pasga, Sinai, Esegiël, Tempel, Berekend)...">
+            <div id="fullListContainer" style="margin-top: 15px;"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const biblicalEvents = {
+        // --- 1STE MAAND (AVIV / NISAN) ---
+        "1-1": [
+            { ref: "Genesis 8:13", desc: "Noag haal die bedekking van die ark af en sien die aardbodem is droog (in sy 601ste lewensjaar)." },
+            { ref: "Eksodus 40:2, 17", desc: "Die Tabernakel word in die woestyn opgerig." },
+            { ref: "2 Kronieke 29:17", desc: "Koning Hiskia en die priesters begin om die Tempel te reinig." },
+            { ref: "Esra 7:9", desc: "Esra begin sy uittog uit Babilon na Jerusalem." },
+            { ref: "Esra 10:17", desc: "Die ondersoek na die vreemde vroue word afgehandel." },
+            { ref: "Esegiël 29:17", desc: "God gee 'n profesie aan Esegiël oor Nebukadnesar en Egipte." },
+            { ref: "Esegiël 45:18", desc: "Reiniging van die heiligdom in Esegiël se tempelvisioen." }
+        ],
+        "1-8": [
+            { ref: "2 Kronieke 29:17", desc: "Die reiniging van die voorportaal van die Tempel is voltooi." }
+        ],
+        "1-9": [
+            { ref: "Johannes 12:1", calc: true, desc: "Ses dae voor die Pasga kom Jesus in Betanië aan." }
+        ],
+        "1-10": [
+            { ref: "Eksodus 12:3", desc: "Die Pasga-lam word uitgekies en eenkant gesit." },
+            { ref: "Josua 4:19", desc: "Israel trek deur die Jordaanrivier en slaan kamp op by Gilgal." },
+            { ref: "Johannes 12:12", desc: "Intog in Jerusalem: Jesus ry Jerusalem binne as die Lam van God." }
+        ],
+        "1-12": [
+            { ref: "Esra 8:31", desc: "Esra en die ballinge vertrek vanaf die Ahava-rivier na Jerusalem." }
+        ],
+        "1-13": [
+            { ref: "Ester 3:12", desc: "Haman se dekreet om die Jode uit te roei word geskryf en uitgestuur." }
+        ],
+        "1-14": [
+            { ref: "Eksodus 12:6 / Levitikus 23:5", desc: "PASGA (Pesach): Die lam word teen aand geslag." },
+            { ref: "Josua 5:10", desc: "Israel hou Pasga in die vlaktes van Jerigo." },
+            { ref: "2 Kronieke 35:1", desc: "Koning Josia hou 'n groot Pasga in Jerusalem." },
+            { ref: "Esra 6:19", desc: "Die teruggekeerde ballinge hou Pasga." },
+            { ref: "Lukas 22:15 / Johannes 19", desc: "Die Laaste Avondmaal, arrestasie en kruisiging van Jesus." }
+        ],
+        "1-15": [
+            { ref: "Levitikus 23:6 / Numeri 33:3", desc: "FEES VAN ONGESUURDE BRODE (Dag 1 - Shabbat): Israel trek uit Rameses (Egipte) uit." }
+        ],
+        "1-16": [
+            { ref: "Levitikus 23:10-11", desc: "EERSTELINGE (Yom HaBikkurim): Die gerf van die eerstelinge word beweeg." },
+            { ref: "2 Kronieke 29:17", desc: "Die reiniging van die hele Tempel onder Hiskia is voltooi." },
+            { ref: "Matteus 28:1-6", calc: true, desc: "Opstanding van Jesus as die Eersteling uit die dode (3 dae en 3 nagte na Pasga)." }
+        ],
+        "1-17": [
+            { ref: "Ester 4:16 / 5:1", calc: true, desc: "Na 3 dae se vas gaan Ester ongenooid na die koning toe (14de + 3 dae)." }
+        ],
+        "1-21": [
+            { ref: "Eksodus 12:16 / 14:21", calc: true, desc: "Laaste dag van Ongesuurde Brode (Shabbat). Die deurtog deur die Rooisee na 7 dae se reis uit Egipte." }
+        ],
+        "1-24": [
+            { ref: "Daniël 10:4", desc: "Daniël ontvang sy groot visioen langs die Tigris-rivier." }
+        ],
+
+        // --- 2DE MAAND (ZIV / IYAR) ---
+        "2-1": [
+            { ref: "Numeri 1:1, 18", desc: "God beveel Moses om die eerste volkstelling van Israel in Sinai te hou." },
+            { ref: "1 Konings 6:1", desc: "Salomo begin om die Tempel te bou (in die 480ste jaar na die uittog)." },
+            { ref: "Esra 3:8", desc: "Serubbabel en Jesua begin die herbouing van die tweede Tempel." }
+        ],
+        "2-10": [
+            { ref: "Genesis 7:4, 10", desc: "God beveel Noag om in die ark te gaan—7 dae voor die reën begin." }
+        ],
+        "2-14": [
+            { ref: "Numeri 9:10-11", desc: "TWEEDE PASGA (Pesach Sheni): Vir dié wat onrein was of op 'n ver reis." },
+            { ref: "2 Kronieke 30:15", desc: "Koning Hiskia hou die Pasga in die tweede maand." }
+        ],
+        "2-15": [
+            { ref: "Eksodus 16:1", desc: "Israel kom in die woestyn Sin aan (presies 1 maand na die uittog)." }
+        ],
+        "2-16": [
+            { ref: "Eksodus 16:4-13", calc: true, desc: "Kwartels kom in die aand en die eerste Manna val die volgende oggend (17de)." }
+        ],
+        "2-17": [
+            { ref: "Genesis 7:11-16", desc: "DIE VLOED BEGIN: God verseël die ark se deur; die fonteine breek oop en die reën begin val." }
+        ],
+        "2-20": [
+            { ref: "Numeri 10:11", desc: "Die wolk lig op van die Tabernakel en Israel vertrek vir die eerste keer van berg Sinai af." }
+        ],
+        "2-25": [
+            { ref: "Handelinge 1:3, 9", calc: true, desc: "Hemelvaart van Jesus (40 dae na sy opstanding op 1-16)." }
+        ],
+        "2-27": [
+            { ref: "Genesis 8:14-16", desc: "Die aarde is heeltemal droog (presies 1 sonjaar / 365 dae na die vloed begin het); Noag verlaat die ark." }
+        ],
+
+        // --- 3DE MAAND (SIVAN) ---
+        "3-1": [
+            { ref: "Eksodus 19:1", desc: "Israel kom by berg Sinai aan." },
+            { ref: "Esegiël 31:1", desc: "God spreek tot Esegiël oor die val van Assirië en Farao." }
+        ],
+        "3-3": [
+            { ref: "Eksodus 19:10-11", calc: true, desc: "God gee 3 dae voorbereidingstyd voordat Hy op berg Sinai neerdaal." }
+        ],
+        "3-6": [
+            { ref: "Eksodus 19:16 / Handelinge 2:1", desc: "WEKEFEES (Shavuot / Pinkster): Gee van die Tien Gebooie op Sinai en uitstorting van die Heilige Gees (50 dae na Eerstelinge)." }
+        ],
+        "3-7": [
+            { ref: "Eksodus 24:16-18", calc: true, desc: "Moses gaan die wolk op berg Sinai binne vir sy eerste 40 dae en 40 nagte." }
+        ],
+        "3-23": [
+            { ref: "Ester 8:9", desc: "Mordegai se teen-dekreet word geskryf sodat die Jode hulleself mag verdedig." }
+        ],
+        "3-27": [
+            { ref: "Genesis 7:12, 17", calc: true, desc: "DIE REËN STOP: Na presies 40 dae en 40 nagte vanaf 2-17 hou die stortreën op (op 'n 30-dae maand basis)." }
+        ],
+
+        // --- 4DE MAAND (TAMMUZ) ---
+        "4-5": [
+            { ref: "Esegiël 1:1-2", desc: "Esegiël sien sy eerste visioen van God se troonwa langs die Kebar-rivier." }
+        ],
+        "4-9": [
+            { ref: "2 Konings 25:3-4 / Jeremia 39:2", desc: "Die mure van Jerusalem word deur Nebukadnesar se leër deurbreek." }
+        ],
+        "4-17": [
+            { ref: "Eksodus 32:19", calc: true, desc: "Moses kom van Sinai af na 40 dae (vanaf 3-7), sien die goue kalf en breek die kliptafels." }
+        ],
+
+        // --- 5DE MAAND (AV) ---
+        "5-1": [
+            { ref: "Numeri 33:38", desc: "Aäron die hoëpriester sterf op berg Hor (40ste jaar na uittog)." },
+            { ref: "Esra 7:9", desc: "Esra kom veilig in Jerusalem aan na 'n reis van 4 maande." }
+        ],
+        "5-7": [
+            { ref: "2 Konings 25:8-9", desc: "Nebusaradan, hoof van Nebukadnesar se lyfwag, kom in Jerusalem aan om die stad af te brand." }
+        ],
+        "5-10": [
+            { ref: "Jeremia 52:12-13", desc: "DIE TEMPEL VERBRAND: Salomo se Tempel en die paleis word tot op die grond afgebrand." },
+            { ref: "Esegiël 20:1", desc: "Die oudstes van Israel kom om Esegiël te raadpleeg." }
+        ],
+        "5-15": [
+            { ref: "Numeri 13:25 / 14:1", calc: true, desc: "Die 12 verspieders keer terug na 40 dae in Kanaän (vanaf begin van die 4de maand); Israel weier om in te gaan." }
+        ],
+
+        // --- 6DE MAAND (ELUL) ---
+        "6-1": [
+            { ref: "Haggai 1:1", desc: "Die profeet Haggai roep Serubbabel en Josua op om die Tempel klaar te bou." },
+            { ref: "Eksodus 34:28", calc: true, desc: "Moses klim vir die tweede keer op berg Sinai vir 40 dae met nuwe kliptafels." }
+        ],
+        "6-5": [
+            { ref: "Esegiël 8:1", desc: "Esegiël word in 'n visioen na Jerusalem geneem om die afgodediens in die Tempel te sien." }
+        ],
+        "6-24": [
+            { ref: "Haggai 1:14-15", desc: "Die volk begin weer werk aan die herbouing van die Tempel." }
+        ],
+        "6-25": [
+            { ref: "Nehemia 6:15", desc: "Die muur van Jerusalem is in 52 dae klaar herbou." }
+        ],
+
+        // --- 7DE MAAND (ETANIM / TISHREI) ---
+        "7-1": [
+            { ref: "Levitikus 23:24", desc: "BASUINFEES (Yom Teruah): 'n Shabbat van rus en basuingeklank." },
+            { ref: "Esra 3:6", desc: "Die brandoffers op die herstelde altaar in Jerusalem word hervat." },
+            { ref: "Nehemia 8:2", desc: "Esra lees die Wet van Moses voor aan die hele vergadering by die Waterpoort." }
+        ],
+        "7-2": [
+            { ref: "Nehemia 8:13-14", desc: "Die familiehoofde bestudeer die Wet en ontdek die gebod oor die Huttefees." }
+        ],
+        "7-10": [
+            { ref: "Levitikus 23:27", desc: "GROOT VERSOENDAG (Yom Kippur): Die hoëpriester gaan die Allerheiligste binne." },
+            { ref: "Esegiël 40:1", desc: "Esegiël ontvang die groot visioen van die toekomstige Tempel (op Nuwejaar / Versoendag)." },
+            { ref: "Eksodus 34:29", calc: true, desc: "Moses daal van berg Sinai af na sy tweede 40 dae (vanaf 6-1) met versoening vir die volk." }
+        ],
+        "7-15": [
+            { ref: "Levitikus 23:34", desc: "HUTTEFEES (Sukkot - Dag 1): Begin van die 7-dae fees in loofhutte." },
+            { ref: "1 Konings 8:2", desc: "Salomo wy die eerste Tempel in tydens die Huttefees." }
+        ],
+        "7-17": [
+            { ref: "Genesis 7:24 / 8:3-4", desc: "DIE WATERS SAK & ARK LOOP VAS: Na presies 150 dae (5 maande vanaf 2-17) loop Noag se ark vas op die berge van Ararat." }
+        ],
+        "7-21": [
+            { ref: "Haggai 2:1", desc: "Laaste dag van die Huttefees (Hoshana Rabbah): God beloof dat die heerlikheid van die tweede Tempel groter sal wees." }
+        ],
+        "7-22": [
+            { ref: "Levitikus 23:36", desc: "AGTSTE DAG (Shemini Atzeret): Plegtige slotvergadering en Shabbat." }
+        ],
+        "7-23": [
+            { ref: "2 Kronieke 7:10", desc: "Salomo stuur die volk vol blydskap huis toe na die inwyding van die Tempel." }
+        ],
+        "7-24": [
+            { ref: "Nehemia 9:1", desc: "Israel hou 'n dag van vas, belydenis en verootmoediging in sak en as." }
+        ],
+
+        // --- 8STE MAAND (BUL / CHESHVAN) ---
+        "8-1": [
+            { ref: "1 Konings 6:38", desc: "Salomo se Tempel is heeltemal voltooi (na 7 jaar se bouwerk)." },
+            { ref: "Sagaria 1:1", desc: "Die profeet Sagaria ontvang sy eerste boodskap tot bekering." }
+        ],
+        "8-15": [
+            { ref: "1 Konings 12:32-33", desc: "Koning Jerobeam stel 'n nagemaakte fees in Bet-El in om Israel van Jerusalem weg te hou." }
+        ],
+
+        // --- 9DE MAAND (KISLEV) ---
+        "9-4": [
+            { ref: "Sagaria 7:1", desc: "'n Afvaardiging van Bet-El kom vra of hulle nog in die 5de maand moet vas." }
+        ],
+        "9-17": [
+            { ref: "Genesis 8:5", calc: true, desc: "60 dae nadat die ark vasgeloop het (7-17), begin die waters merkbaar daal." }
+        ],
+        "9-20": [
+            { ref: "Esra 10:9", desc: "Die volk kom in Jerusalem bymekaar in die swaar winterreën oor die sonde van gemengde huwelike." }
+        ],
+        "9-24": [
+            { ref: "Haggai 2:10, 18", desc: "Die fondament van die tweede Tempel word gelê en God beloof seën van daardie dag af." }
+        ],
+        "9-25": [
+            { ref: "1 Makkabeërs 4:52 / Johannes 10:22", desc: "FEES VAN DIE TEMPELWYDING (Chanukah): Hertoewyding van die altaar na die oorwinning oor Antiochus Epifanes." }
+        ],
+
+        // --- 10DE MAAND (TEVET) ---
+        "10-1": [
+            { ref: "Genesis 8:5", desc: "DIE TOPPE VAN DIE BERGE WORD SIGBAAR: Na 74 dae se daling sedert 7-17 steek die bergtoppe bo die vloedwaters uit." },
+            { ref: "Esra 10:16", desc: "Die oudstes begin om die saak van die vreemde vroue te ondersoek." }
+        ],
+        "10-5": [
+            { ref: "Esegiël 33:21", desc: "'n Ontvlugte bring die nuus aan Esegiël dat Jerusalem geval het." }
+        ],
+        "10-10": [
+            { ref: "2 Konings 25:1 / Jeremia 52:4", desc: "Nebukadnesar begin sy finale beleg rondom Jerusalem." }
+        ],
+        "10-12": [
+            { ref: "Esegiël 29:1", desc: "Profesie teen Farao en Egipte." }
+        ],
+
+        // --- 11DE MAAND (SHEVAT) ---
+        "11-1": [
+            { ref: "Deuteronomium 1:3", desc: "Moses begin sy afskeidstoesprake (die boek Deuteronomium) aan Israel in die vlaktes van Moab." }
+        ],
+        "11-11": [
+            { ref: "Genesis 8:6-7", calc: true, desc: "40 dae nadat die bergtoppe op 10-1 sigbaar geword het, maak Noag die venster oop en stuur die kraai uit." }
+        ],
+        "11-18": [
+            { ref: "Genesis 8:8-9", calc: true, desc: "7 dae na die kraai stuur Noag die duif vir die eerste keer uit; sy keer terug sonder rusplek." }
+        ],
+        "11-24": [
+            { ref: "Sagaria 1:7", desc: "Sagaria ontvang sy agt naggesigte (die ruiter tussen die mirtebome, ens.)." }
+        ],
+        "11-25": [
+            { ref: "Genesis 8:10-11", calc: true, desc: "7 dae later stuur Noag die duif weer uit; sy keer teen die aand terug met 'n vars olyfblaar." }
+        ],
+
+        // --- 12DE MAAND (ADAR) ---
+        "12-1": [
+            { ref: "Esegiël 32:1", desc: "Klaaglied oor Farao, die koning van Egipte." }
+        ],
+        "12-2": [
+            { ref: "Genesis 8:12", calc: true, desc: "Nog 7 dae later stuur Noag die duif vir die derde keer uit en sy keer nie weer terug nie." }
+        ],
+        "12-3": [
+            { ref: "Esra 6:15", desc: "Die tweede Tempel (Serubbabel se Tempel) is heeltemal voltooi." }
+        ],
+        "12-7": [
+            { ref: "Deuteronomium 34:5-8", calc: true, desc: "Tradisionele sterfdag van Moses op berg Nebo (30 dae treurtyd eindig net voor Josua die Jordaan oorsteek op 1-10)." }
+        ],
+        "12-13": [
+            { ref: "Ester 3:13 / 9:1", desc: "Die dag waarop Haman die Jode wou uitroei, maar die Jode kry die oorhand oor hul vyande." }
+        ],
+        "12-14": [
+            { ref: "Ester 9:17-19", desc: "PURIM (Dag 1): Die Jode in die provinsies rus en vier fees." }
+        ],
+        "12-15": [
+            { ref: "Ester 9:18, 21", desc: "PURIM (Dag 2 - Shushan Purim): Die Jode in die hoofstad Susan vier fees." },
+            { ref: "Esegiël 32:17", desc: "Profesie oor Egipte se afdaling in die doderyk." }
+        ],
+        "12-25": [
+            { ref: "Jeremia 52:31", desc: "Koning Jojagin word na 37 jaar in Babilon uit die gevangenis vrygelaat." }
+        ],
+        "12-27": [
+            { ref: "2 Konings 25:27", desc: "Koning Ewil-Merodag verhef Jojagin en gee hom 'n ereplek aan sy tafel." }
+        ]
+    };
+
+    const monthNames = [
+        "", "1ste Maand (Aviv / Nisan)", "2de Maand (Ziv / Iyar)", "3de Maand (Sivan)",
+        "4de Maand (Tammuz)", "5de Maand (Av)", "6de Maand (Elul)",
+        "7de Maand (Etanim / Tishrei)", "8ste Maand (Bul / Cheshvan)", "9de Maand (Kislev)",
+        "10de Maand (Tevet)", "11de Maand (Shevat)", "12de Maand (Adar)",
+        "13de Maand (Adar II - Gars nog nie ryp)"
+    ];
+
+    const weekDayNames = [
+        "1ste Dag (Sondag)",
+        "2de Dag (Maandag)",
+        "3de Dag (Dinsdag)",
+        "4de Dag (Woensdag)",
+        "5de Dag (Donderdag)",
+        "6de Dag (Shabbat Voorbereiding / Vrydag)",
+        "7de Dag (SHABBAT / Saterdag)"
+    ];
+
+    // Maan waargeneem in Israel net na sononder op Donderdag 10 Des 2026 -> Dag 1 begin daardie aand vir Vrydag 11 Des 2026 (6de Dag / Shabbat Prep)
+    const ANCHOR_DARK_MOON_UTC = Date.UTC(2026, 11, 9, 12, 0, 0); 
+    const SYNODIC_MONTH = 29.53058867;
+
+    let savedState = JSON.parse(localStorage.getItem('bibCalStateV3')) || null;
+    
+    let currentMonth = savedState ? savedState.currentMonth : 10; // 10de Maand (Tevet)
+    let monthDays = savedState ? savedState.monthDays : 30;
+    let startDateStr = savedState ? savedState.startDateStr : "2026-12-10"; // Aand van 10 Des = Begin van 11 Des (Dag 1)
+    let selectedDay = 10;
+
+    // Siklus-teller staat
+    let cycleStartAbsDate = savedState ? savedState.cycleStartAbsDate : null; // ISO string van begindatum
+    let cycleLength = savedState ? savedState.cycleLength : 0;
+
+    if (savedState && savedState.location) {
+        document.getElementById('locationSelect').value = savedState.location;
+    }
+    if (savedState && savedState.cyclePreset) {
+        document.getElementById('cyclePreset').value = savedState.cyclePreset;
+        if (savedState.cyclePreset === 'custom') {
+            document.getElementById('customCycleRow').style.display = 'flex';
+            document.getElementById('customCycleDays').value = cycleLength || 40;
+        }
+    }
+    document.getElementById('roshChodeshDate').value = startDateStr;
+
+    function getSunsetTimeForDate(dateObj, loc) {
+        const startOfYear = new Date(dateObj.getFullYear(), 0, 0);
+        const diff = dateObj - startOfYear;
+        const dayOfYear = Math.floor(diff / (1000 * 60 * 60 * 24));
+
+        let sunsetHourDecimal;
+        if (loc === 'jerusalem') {
+            sunsetHourDecimal = 18.2 - 1.55 * Math.cos((2 * Math.PI * (dayOfYear + 10)) / 365);
+        } else {
+            sunsetHourDecimal = 18.5 + 0.95 * Math.cos((2 * Math.PI * (dayOfYear + 10)) / 365);
+        }
+
+        const hours = Math.floor(sunsetHourDecimal);
+        const minutes = Math.floor((sunsetHourDecimal - hours) * 60);
+        const sunset = new Date(dateObj);
+        sunset.setHours(hours, minutes, 0, 0);
+        return sunset;
+    }
+
+    function getTodayBiblicalInfo() {
+        const now = new Date();
+        const loc = document.getElementById('locationSelect').value;
+        const todaySunset = getSunsetTimeForDate(now, loc);
+
+        const parts = startDateStr.split('-').map(Number);
+        const monthStartSunset = new Date(parts[0], parts[1] - 1, parts[2], 18, 0, 0);
+        const actualFirstSunset = getSunsetTimeForDate(monthStartSunset, loc);
+
+        const msPerDay = 1000 * 60 * 60 * 24;
+        const diffDays = Math.floor((now.getTime() - actualFirstSunset.getTime()) / msPerDay) + 1;
+
+        return {
+            bibDay: diffDays,
+            now: now,
+            todaySunset: todaySunset,
+            isAfterSunset: now >= todaySunset
+        };
+    }
+
+    function updateLiveClock() {
+        const info = getTodayBiblicalInfo();
+        const loc = document.getElementById('locationSelect').value;
+        const now = info.now;
+
+        let nextSunset = info.todaySunset;
+        if (now >= nextSunset) {
+            const tomorrow = new Date(now);
+            tomorrow.setDate(tomorrow.getDate() + 1);
+            nextSunset = getSunsetTimeForDate(tomorrow, loc);
+        }
+
+        const diffMs = nextSunset - now;
+        const hrs = Math.floor(diffMs / (1000 * 60 * 60));
+        const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
+        const secs = Math.floor((diffMs % (1000 * 60)) / 1000);
+
+        const pad = (n) => n.toString().padStart(2, '0');
+        document.getElementById('sunsetCountdown').innerText = `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+
+        const sunsetStr = `${pad(nextSunset.getHours())}:${pad(nextSunset.getMinutes())}`;
+        document.getElementById('sunsetLocLabel').innerText = 
+            loc === 'jerusalem' ? `Sononder in Jerusalem (${sunsetStr}):` : `Plaaslike Sononder (${sunsetStr}):`;
+
+        const gregOptions = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
+        const phaseText = info.isAfterSunset ? "Aand-gedeelte (ná sononder)" : "Dag-gedeelte (voor sononder)";
+        document.getElementById('liveGregText').innerText = `${now.toLocaleDateString('af-ZA', gregOptions)} • ${phaseText}`;
+
+        if (info.bibDay >= 1 && info.bibDay <= monthDays) {
+            // Bepaal die werklike weekdag van vandag (met sononder-aanpassing)
+            const parts = startDateStr.split('-').map(Number);
+            const day1Date = new Date(parts[0], parts[1] - 1, parts[2] + info.bibDay);
+            const wkDayStr = weekDayNames[day1Date.getDay()];
+            document.getElementById('liveTodayText').innerText = `Vandag: ${monthNames[currentMonth]} — Dag ${info.bibDay} (${wkDayStr})`;
+        } else {
+            document.getElementById('liveTodayText').innerText = `Huidige Maand: ${monthNames[currentMonth]} (Pas Rosh Chodesh aan indien nodig)`;
+        }
+
+        if (hrs === 0 && mins === 0 && secs === 0) {
+            jumpToToday();
+        }
+    }
+
+    function jumpToToday() {
+        const info = getTodayBiblicalInfo();
+        if (info.bibDay >= 1 && info.bibDay <= monthDays) {
+            selectedDay = info.bibDay;
+        } else {
+            selectedDay = 1;
+        }
+        saveAndUpdate();
+    }
+
+    function applyCyclePreset() {
+        const val = document.getElementById('cyclePreset').value;
+        const customRow = document.getElementById('customCycleRow');
+        if (val === 'none') {
+            cycleLength = 0;
+            cycleStartAbsDate = null;
+            customRow.style.display = 'none';
+        } else if (val === 'custom') {
+            customRow.style.display = 'flex';
+            cycleLength = parseInt(document.getElementById('customCycleDays').value) || 40;
+            if (!cycleStartAbsDate) startCycleOnSelectedDay();
+        } else {
+            customRow.style.display = 'none';
+            cycleLength = parseInt(val);
+            if (!cycleStartAbsDate) startCycleOnSelectedDay();
+        }
+        saveAndUpdate();
+    }
+
+    function startCycleOnSelectedDay() {
+        const val = document.getElementById('cyclePreset').value;
+        if (val === 'none') {
+            document.getElementById('cyclePreset').value = '40';
+            cycleLength = 40;
+        } else if (val === 'custom') {
+            cycleLength = parseInt(document.getElementById('customCycleDays').value) || 40;
+        } else {
+            cycleLength = parseInt(val);
+        }
+
+        const parts = startDateStr.split('-').map(Number);
+        const selDate = new Date(parts[0], parts[1] - 1, parts[2] + (selectedDay - 1));
+        cycleStartAbsDate = selDate.toISOString().split('T')[0];
+        saveAndUpdate();
+    }
+
+    function saveState() {
+        const state = {
+            currentMonth,
+            monthDays,
+            startDateStr,
+            location: document.getElementById('locationSelect').value,
+            cyclePreset: document.getElementById('cyclePreset').value,
+            cycleLength,
+            cycleStartAbsDate
+        };
+        localStorage.setItem('bibCalStateV3', JSON.stringify(state));
+    }
+
+    function saveAndUpdate() {
+        saveState();
+        updateUI();
+    }
+
+    function switchTab(tab) {
+        if (tab === 'calendar') {
+            document.getElementById('calendarView').style.display = 'block';
+            document.getElementById('listView').style.display = 'none';
+            document.getElementById('tabCal').classList.add('active');
+            document.getElementById('tabList').classList.remove('active');
+        } else {
+            document.getElementById('calendarView').style.display = 'none';
+            document.getElementById('listView').style.display = 'block';
+            document.getElementById('tabCal').classList.remove('active');
+            document.getElementById('tabList').classList.add('active');
+            renderFullList();
+        }
+    }
+
+    function toggleAviv() {
+        currentMonth = (currentMonth === 1) ? 13 : 1;
+        saveAndUpdate();
+    }
+
+    function nextMonth() {
+        currentMonth = currentMonth >= 13 ? 1 : currentMonth + 1;
+        const parts = startDateStr.split('-').map(Number);
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        d.setDate(d.getDate() + monthDays);
+        startDateStr = d.toISOString().split('T')[0];
+        document.getElementById('roshChodeshDate').value = startDateStr;
+        saveAndUpdate();
+    }
+
+    function prevMonth() {
+        currentMonth = currentMonth <= 1 ? 12 : currentMonth - 1;
+        const parts = startDateStr.split('-').map(Number);
+        const d = new Date(parts[0], parts[1] - 1, parts[2]);
+        d.setDate(d.getDate() - monthDays);
+        startDateStr = d.toISOString().split('T')[0];
+        document.getElementById('roshChodeshDate').value = startDateStr;
+        saveAndUpdate();
+    }
+
+    function toggleMonthLength() {
+        monthDays = (monthDays === 30) ? 29 : 30;
+        saveAndUpdate();
+    }
+
+    function setStartDate() {
+        const val = document.getElementById('roshChodeshDate').value;
+        if (val) {
+            startDateStr = val;
+            saveAndUpdate();
+        }
+    }
+
+    function updateMoonData() {
+        const parts = startDateStr.split('-').map(Number);
+        const targetSunsetUTC = Date.UTC(parts[0], parts[1] - 1, parts[2] + (selectedDay - 1), 16, 30, 0);
+        
+        const daysSinceAnchor = (targetSunsetUTC - ANCHOR_DARK_MOON_UTC) / (1000 * 60 * 60 * 24);
+        let age = daysSinceAnchor % SYNODIC_MONTH;
+        if (age < 0) age += SYNODIC_MONTH;
+
+        const phaseAngle = (age / SYNODIC_MONTH) * 2 * Math.PI;
+        const illum = ((1 - Math.cos(phaseAngle)) / 2) * 100;
+
+        document.getElementById('moonAge').innerText = age.toFixed(1) + " dae";
+        document.getElementById('moonIllum').innerText = illum.toFixed(1) + "%";
+
+        const visEl = document.getElementById('moonVisibility');
+        if (age >= 0.8 && age <= 2.2) {
+            visEl.innerText = "Eerste Sekelmaan (Rosh Chodesh!)";
+            visEl.style.background = "#16a34a";
+        } else if (age < 0.8 || age > 28.6) {
+            visEl.innerText = "Donkermaan (Nie sigbaar)";
+            visEl.style.background = "#dc2626";
+        } else if (age >= 13.8 && age <= 15.8) {
+            visEl.innerText = "Volmaan (Middel van Maand)";
+            visEl.style.background = "#ca8a04";
+        } else if (age < 13.8) {
+            visEl.innerText = "Wassende Maan (1ste Helfte)";
+            visEl.style.background = "#0284c7";
+        } else {
+            visEl.innerText = "Afnemende Maan (2de Helfte)";
+            visEl.style.background = "#4f46e5";
+        }
+    }
+
+    function renderCalendar() {
+        const grid = document.getElementById('calendarGrid');
+        grid.innerHTML = "";
+
+        const parts = startDateStr.split('-').map(Number);
+        // Aand van sononder waarop die maand begin (bv. 10 Des aand -> Dag 1 se hoof-daglig is 11 Des)
+        const eveningStartDate = new Date(parts[0], parts[1] - 1, parts[2]);
+        const day1MainDate = new Date(parts[0], parts[1] - 1, parts[2] + 1);
+        const endMainDate = new Date(parts[0], parts[1] - 1, parts[2] + monthDays);
+        
+        const options = { day: 'numeric', month: 'short', year: 'numeric' };
+        document.getElementById('gregorianRange').innerText = 
+            `Sononder ${eveningStartDate.toLocaleDateString('af-ZA', { day: 'numeric', month: 'short' })} (${day1MainDate.toLocaleDateString('af-ZA', options)} – ${endMainDate.toLocaleDateString('af-ZA', options)})`;
+
+        // Bepaal op watter weekdag Dag 1 val (0 = Sondag/1ste Dag ... 5 = Vrydag/Shabbat Voorb ... 6 = Saterdag/Shabbat)
+        const startWeekdayIndex = day1MainDate.getDay();
+
+        // Voeg leë blokkies in voor Dag 1 sodat elke dag onder sy REGTE weekdag-kolom val!
+        for (let empty = 0; empty < startWeekdayIndex; empty++) {
+            const emptyCell = document.createElement('div');
+            emptyCell.className = 'day-cell empty';
+            grid.appendChild(emptyCell);
+        }
+
+        const todayInfo = getTodayBiblicalInfo();
+
+        // Siklus-berekening voorbereiding
+        let cycleStartObj = null;
+        if (cycleLength > 0 && cycleStartAbsDate) {
+            const cParts = cycleStartAbsDate.split('-').map(Number);
+            cycleStartObj = new Date(cParts[0], cParts[1] - 1, cParts[2]);
+        }
+
+        for (let d = 1; d <= monthDays; d++) {
+            const cell = document.createElement('div');
+            cell.className = 'day-cell';
+
+            const cellEve = new Date(parts[0], parts[1] - 1, parts[2] + (d - 1));
+            const cellMain = new Date(parts[0], parts[1] - 1, parts[2] + d);
+            const weekdayIdx = cellMain.getDay();
+
+            if (weekdayIdx === 6) cell.classList.add('shabbat-col'); // Saterdag = Shabbat
+            if (weekdayIdx === 5) cell.classList.add('prep-col');    // Vrydag = Shabbat Voorbereiding
+            if (d === selectedDay) cell.classList.add('selected');
+            if (d === todayInfo.bibDay) cell.classList.add('today');
+
+            const gregStr = `${cellEve.getDate()}/${cellMain.getDate()} ${cellMain.toLocaleDateString('af-ZA', { month: 'short' })}`;
+
+            const key = `${currentMonth}-${d}`;
+            const hasEvent = biblicalEvents[key] !== undefined;
+
+            // Visuele Siklus-teller berekening
+            let cycleHtml = "";
+            if (cycleStartObj && cycleLength > 0) {
+                const diffDays = Math.round((cellEve - cycleStartObj) / (1000 * 60 * 60 * 24)) + 1;
+                if (diffDays >= 1 && diffDays <= cycleLength) {
+                    const isEnd = diffDays === cycleLength;
+                    cycleHtml = `<div class="cycle-badge ${isEnd ? 'end' : ''}">Siklus: ${diffDays}/${cycleLength}${isEnd ? ' ✓' : ''}</div>`;
+                }
+            }
+
+            cell.innerHTML = `
+                ${hasEvent ? '<span class="event-dot" title="Bybelse gebeurtenis"></span>' : ''}
+                <div>
+                    <span class="bib-num">${d}</span>
+                    ${d === todayInfo.bibDay ? '<span class="today-tag">VANDAG</span>' : ''}
+                </div>
+                ${cycleHtml}
+                <span class="greg-date" title="Sononder ${cellEve.getDate()} ${cellEve.toLocaleDateString('af-ZA', { month: 'short' })} tot sononder ${cellMain.getDate()} ${cellMain.toLocaleDateString('af-ZA', { month: 'short' })}">${gregStr}</span>
+            `;
+
+            cell.onclick = () => {
+                selectedDay = d;
+                saveAndUpdate();
+            };
+
+            grid.appendChild(cell);
+        }
+    }
+
+    function showScripture() {
+        const key = `${currentMonth}-${selectedDay}`;
+        const titleEl = document.getElementById('selectedDayTitle');
+        const contentEl = document.getElementById('scriptureContent');
+
+        const parts = startDateStr.split('-').map(Number);
+        const cellMain = new Date(parts[0], parts[1] - 1, parts[2] + selectedDay);
+        const wkDayName = weekDayNames[cellMain.getDay()];
+
+        titleEl.innerText = `${monthNames[currentMonth]} — Dag ${selectedDay} (${wkDayName})`;
+        document.getElementById('lblSelectedDay').innerText = selectedDay;
+
+        const events = biblicalEvents[key];
+        if (events && events.length > 0) {
+            contentEl.innerHTML = events.map(ev => `
+                <div class="scripture-item">
+                    <div>
+                        ${ev.calc ? '<span class="calc-tag">BEREKEND</span>' : ''}
+                        <span class="scripture-ref">${ev.ref}</span>
+                    </div>
+                    <div style="margin-top:6px;">${ev.desc}</div>
+                </div>
+            `).join('');
+        } else {
+            contentEl.innerHTML = `<p style="color:var(--text-muted); margin:0;">Geen spesifieke aangetekende Bybelse gebeurtenis vir Dag ${selectedDay} van Maand ${currentMonth} in die databasis nie.</p>`;
+        }
+    }
+
+    function renderFullList() {
+        const query = document.getElementById('searchInput').value.toLowerCase();
+        const container = document.getElementById('fullListContainer');
+        let html = "";
+
+        for (const [key, events] of Object.entries(biblicalEvents)) {
+            const [m, d] = key.split('-').map(Number);
+            const dateLabel = `${monthNames[m]} — Dag ${d}`;
+
+            events.forEach(ev => {
+                const searchText = `${dateLabel} ${ev.ref} ${ev.desc} ${ev.calc ? 'berekend' : ''}`.toLowerCase();
+                if (searchText.includes(query)) {
+                    html += `
+                        <div class="list-item" style="cursor:pointer;" onclick="jumpToDate(${m}, ${d})">
+                            <div class="list-date-badge">${dateLabel}</div>
+                            <div>
+                                ${ev.calc ? '<span class="calc-tag">BEREKEND</span>' : ''}
+                                <span class="scripture-ref">${ev.ref}</span>
+                            </div>
+                            <div style="margin-top:5px; font-size:0.95rem;">${ev.desc}</div>
+                        </div>
+                    `;
+                }
+            });
+        }
+
+        container.innerHTML = html || `<p style="color:var(--text-muted);">Geen resultate gevind vir "${query}" nie.</p>`;
+    }
+
+    function jumpToDate(m, d) {
+        currentMonth = m;
+        selectedDay = d;
+        switchTab('calendar');
+        saveAndUpdate();
+    }
+
+    function updateUI() {
+        document.getElementById('calendarTitle').innerText = monthNames[currentMonth];
+        document.getElementById('monthLenText').innerText = monthDays + " Dae";
+        document.getElementById('avivStatus').innerText = currentMonth === 13 ? "Maand 13 (Adar II)" : "Maand " + currentMonth;
+        
+        if (selectedDay > monthDays) selectedDay = monthDays;
+        
+        renderCalendar();
+        showScripture();
+        updateMoonData();
+        updateLiveClock();
+    }
+
+    jumpToToday();
+    setInterval(updateLiveClock, 1000);
+</script>
+
+</body>
+</html>
