@@ -312,7 +312,13 @@
                 <button class="today-btn" onclick="jumpToToday()">📍 Spring na Vandag</button>
             </div>
         </div>
-        <div class="sunset-box">
+                <div class="sunset-box">
+            <div style="font-size:0.8rem; color:var(--text-muted);" id="sunsetLocLabel">Sononder Aftelling:</div>
+            <div class="sunset-timer" id="sunsetCountdown">--:--:--</div>
+            <div style="font-size:0.8rem; color:var(--text-muted); margin-top:6px; border-top:1px solid #334155; padding-top:4px;" id="moonTimerLabel">Maansak Aftelling:</div>
+            <div class="sunset-timer" id="moonCountdown" style="color:var(--accent);">--:--:--</div>
+        </div>
+
             <div style="font-size:0.8rem; color:var(--text-muted);" id="sunsetLocLabel">Sononder Aftelling:</div>
             <div class="sunset-timer" id="sunsetCountdown">--:--:--</div>
             <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">Volgende dag begin met sononder</div>
@@ -372,23 +378,39 @@
         <div class="controls">
             <!-- 1. Ligging & Maan Waarneming -->
             <div class="card">
-                <h3>1. Maanwaarneming Ligging</h3>
+                               <h3>1. Maan- & Son-waarneming</h3>
                 <select id="locationSelect" onchange="saveAndUpdate()">
-                    <option value="jerusalem">Jerusalem, Israel (IST/IDT)</option>
-                    <option value="local">Plaaslik - Noord-Kaap / SA (SAST)</option>
+                    <option value="local">Hondeklipbaai, Weskus (30.32° S, 17.27° E)</option>
+                    <option value="jerusalem">Jerusalem, Israel (31.77° N, 35.21° E)</option>
                 </select>
+                <button class="primary" onclick="toggleRiseSetMode()" id="riseSetToggleBtn" style="margin-bottom:4px;">
+                    Modus: 🌅 Ondergang (Son & Maan Sak)
+                </button>
                 <div class="moon-info">
-                    <span>Maan Ouderdom:</span>
-                    <strong id="moonAge">-- dae</strong>
+                    <span id="lblSunTime">Sononder Tyd:</span>
+                    <strong id="accurateSunset">--:--</strong>
                 </div>
                 <div class="moon-info">
-                    <span>Beligting:</span>
-                    <strong id="moonIllum">--%</strong>
+                    <span id="lblMoonTime">Maansak & Lag Time:</span>
+                    <strong id="moonLagTime">--</strong>
                 </div>
                 <div class="moon-info">
-                    <span>Fase:</span>
+                    <span>Hoogte bo Horison:</span>
+                    <strong id="moonAltitude" style="color:#38bdf8;">--</strong>
+                </div>
+                <div class="moon-info">
+                    <span>Rigting rel. tot Son:</span>
+                    <strong id="moonRelPos">--</strong>
+                </div>
+                <div class="moon-info">
+                    <span>Ouderdom & Beligting:</span>
+                    <strong id="moonAgeIllum">--</strong>
+                </div>
+                <div class="moon-info">
+                    <span>Waarneming:</span>
                     <span class="badge" id="moonVisibility">Bereken...</span>
                 </div>
+
             </div>
 
             <!-- 2. Aviv / Nuwe Jaar Skakelaar -->
@@ -758,6 +780,7 @@
     let monthDays = savedState ? savedState.monthDays : 30;
     let startDateStr = savedState ? savedState.startDateStr : "2026-12-10"; // Aand van 10 Des = Begin van 11 Des (Dag 1)
     let selectedDay = 10;
+    let riseSetMode = (savedState && savedState.riseSetMode) ? savedState.riseSetMode : 'set';
 
     // Siklus-teller staat
     let cycleStartAbsDate = savedState ? savedState.cycleStartAbsDate : null; // ISO string van begindatum
@@ -775,23 +798,54 @@
     }
     document.getElementById('roshChodeshDate').value = startDateStr;
 
-    function getSunsetTimeForDate(dateObj, loc) {
-        const startOfYear = new Date(dateObj.getFullYear(), 0, 0);
-        const diff = dateObj - startOfYear;
-        const dayOfYear = Math.floor(diff / (1000 * 60 * 60 * 24));
+        function toggleRiseSetMode() {
+        riseSetMode = (riseSetMode === 'set') ? 'rise' : 'set';
+        document.getElementById('riseSetToggleBtn').innerText = 
+            riseSetMode === 'set' ? 'Modus: 🌅 Ondergang (Son & Maan Sak)' : 'Modus: 🌄 Opkoms (Son & Maan Op)';
+        saveAndUpdate();
+    }
 
-        let sunsetHourDecimal;
+    // Akkurate Sonopkoms & Sononder (NOAA-formule vir Hondeklipbaai & Jerusalem)
+    function getSunTimesForDate(dateObj, loc) {
+        const lat = loc === 'jerusalem' ? 31.7683 : -30.3167;
+        const lon = loc === 'jerusalem' ? 35.2137 : 17.2667;
+        
+        let tzOffset = 2;
         if (loc === 'jerusalem') {
-            sunsetHourDecimal = 18.2 - 1.55 * Math.cos((2 * Math.PI * (dayOfYear + 10)) / 365);
-        } else {
-            sunsetHourDecimal = 18.5 + 0.95 * Math.cos((2 * Math.PI * (dayOfYear + 10)) / 365);
+            const m = dateObj.getMonth() + 1;
+            if (m >= 4 && m <= 10) tzOffset = 3;
         }
 
-        const hours = Math.floor(sunsetHourDecimal);
-        const minutes = Math.floor((sunsetHourDecimal - hours) * 60);
-        const sunset = new Date(dateObj);
-        sunset.setHours(hours, minutes, 0, 0);
-        return sunset;
+        const startOfYear = new Date(dateObj.getFullYear(), 0, 0);
+        const dayOfYear = Math.floor((dateObj - startOfYear) / (1000 * 60 * 60 * 24));
+        const rad = Math.PI / 180;
+
+        const gamma = (2 * Math.PI / 365) * (dayOfYear - 1);
+        const eqTime = 229.18 * (0.000075 + 0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma) 
+                     - 0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma));
+        
+        const decl = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma) 
+                   - 0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma) 
+                   - 0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma);
+
+        const cosHa = (Math.cos(90.833 * rad) / (Math.cos(lat * rad) * Math.cos(decl))) - Math.tan(lat * rad) * Math.tan(decl);
+        const ha = Math.acos(Math.max(-1, Math.min(1, cosHa))) / rad;
+
+        const sunriseUTC = 720 - 4 * (lon + ha) - eqTime;
+        const sunsetUTC = 720 - 4 * (lon - ha) - eqTime;
+
+        const makeDate = (utcMins) => {
+            const localMins = utcMins + (tzOffset * 60);
+            const d = new Date(dateObj);
+            d.setHours(Math.floor(localMins / 60), Math.round(localMins % 60), 0, 0);
+            return d;
+        };
+
+        return { sunrise: makeDate(sunriseUTC), sunset: makeDate(sunsetUTC) };
+    }
+
+    function getSunsetTimeForDate(dateObj, loc) {
+        return getSunTimesForDate(dateObj, loc).sunset;
     }
 
     function getTodayBiblicalInfo() {
@@ -814,46 +868,186 @@
         };
     }
 
+    // Bereken Maan-ondergang en Maan-opkoms vir enige datum
+    function getMoonTimesForDate(dateObj, loc) {
+        const sun = getSunTimesForDate(dateObj, loc);
+        const daysSinceAnchor = (sun.sunset.getTime() - ANCHOR_DARK_MOON_UTC) / (1000 * 60 * 60 * 24);
+        let age = daysSinceAnchor % SYNODIC_MONTH;
+        if (age < 0) age += SYNODIC_MONTH;
+
+        const lagMinutes = Math.round((age - 0.15) * 48.8);
+        const moonset = new Date(sun.sunset.getTime() + lagMinutes * 60000);
+        const moonrise = new Date(moonset.getTime() - (12.42 * 3600000));
+
+        return { moonrise, moonset, age, lagMinutes };
+    }
+
+    // Vertaal grade bo horison na Vuiste (10°) en Vingers (1.5°) op armlengte
+    function degreesToHands(deg) {
+        if (deg <= 0) return "Onder horison";
+        const fists = Math.floor(deg / 10);
+        const remDeg = deg % 10;
+        const fingers = (remDeg / 1.5).toFixed(1).replace('.0', '');
+        
+        if (fists > 0 && parseFloat(fingers) > 0) return `${deg.toFixed(1)}° (~${fists} vuis + ${fingers} ving.)`;
+        if (fists > 0) return `${deg.toFixed(1)}° (~${fists} ${fists === 1 ? 'vuis' : 'vuiste'})`;
+        return `${deg.toFixed(1)}° (~${fingers} vingers)`;
+    }
+
+    // Lewendige Aftellers vir BEIDE Son en Maan
     function updateLiveClock() {
         const info = getTodayBiblicalInfo();
         const loc = document.getElementById('locationSelect').value;
         const now = info.now;
-
-        let nextSunset = info.todaySunset;
-        if (now >= nextSunset) {
-            const tomorrow = new Date(now);
-            tomorrow.setDate(tomorrow.getDate() + 1);
-            nextSunset = getSunsetTimeForDate(tomorrow, loc);
-        }
-
-        const diffMs = nextSunset - now;
-        const hrs = Math.floor(diffMs / (1000 * 60 * 60));
-        const mins = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
-        const secs = Math.floor((diffMs % (1000 * 60)) / 1000);
-
         const pad = (n) => n.toString().padStart(2, '0');
-        document.getElementById('sunsetCountdown').innerText = `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
 
-        const sunsetStr = `${pad(nextSunset.getHours())}:${pad(nextSunset.getMinutes())}`;
+        const formatDiff = (target) => {
+            const diffMs = target - now;
+            if (diffMs <= 0) return "00:00:00";
+            const h = Math.floor(diffMs / 3600000);
+            const m = Math.floor((diffMs % 3600000) / 60000);
+            const s = Math.floor((diffMs % 60000) / 1000);
+            return `${pad(h)}:${pad(m)}:${pad(s)}`;
+        };
+
+        // 1. Son Afteller
+        const todaySun = getSunTimesForDate(now, loc);
+        let targetSun = riseSetMode === 'set' ? todaySun.sunset : todaySun.sunrise;
+        if (now >= targetSun) {
+            const tmrw = new Date(now);
+            tmrw.setDate(tmrw.getDate() + 1);
+            const tmrwSun = getSunTimesForDate(tmrw, loc);
+            targetSun = riseSetMode === 'set' ? tmrwSun.sunset : tmrwSun.sunrise;
+        }
+        const sunTimeStr = `${pad(targetSun.getHours())}:${pad(targetSun.getMinutes())}`;
         document.getElementById('sunsetLocLabel').innerText = 
-            loc === 'jerusalem' ? `Sononder in Jerusalem (${sunsetStr}):` : `Plaaslike Sononder (${sunsetStr}):`;
+            `${riseSetMode === 'set' ? 'Sononder' : 'Sonopkoms'} (${sunTimeStr}):`;
+        document.getElementById('sunsetCountdown').innerText = formatDiff(targetSun);
 
+        // 2. Maan Afteller
+        const todayMoon = getMoonTimesForDate(now, loc);
+        let targetMoon = riseSetMode === 'set' ? todayMoon.moonset : todayMoon.moonrise;
+        if (now >= targetMoon) {
+            const tmrw = new Date(now);
+            tmrw.setDate(tmrw.getDate() + 1);
+            const tmrwMoon = getMoonTimesForDate(tmrw, loc);
+            targetMoon = riseSetMode === 'set' ? tmrwMoon.moonset : tmrwMoon.moonrise;
+        }
+        const moonTimeStr = `${pad(targetMoon.getHours())}:${pad(targetMoon.getMinutes())}`;
+        document.getElementById('moonTimerLabel').innerText = 
+            `${riseSetMode === 'set' ? 'Maansak' : 'Maanopkoms'} (${moonTimeStr}):`;
+        document.getElementById('moonCountdown').innerText = formatDiff(targetMoon);
+
+        // 3. Vandag Status Banier
         const gregOptions = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
         const phaseText = info.isAfterSunset ? "Aand-gedeelte (ná sononder)" : "Dag-gedeelte (voor sononder)";
         document.getElementById('liveGregText').innerText = `${now.toLocaleDateString('af-ZA', gregOptions)} • ${phaseText}`;
 
         if (info.bibDay >= 1 && info.bibDay <= monthDays) {
-            // Bepaal die werklike weekdag van vandag (met sononder-aanpassing)
             const parts = startDateStr.split('-').map(Number);
             const day1Date = new Date(parts[0], parts[1] - 1, parts[2] + info.bibDay);
             const wkDayStr = weekDayNames[day1Date.getDay()];
             document.getElementById('liveTodayText').innerText = `Vandag: ${monthNames[currentMonth]} — Dag ${info.bibDay} (${wkDayStr})`;
         } else {
-            document.getElementById('liveTodayText').innerText = `Huidige Maand: ${monthNames[currentMonth]} (Pas Rosh Chodesh aan indien nodig)`;
+            document.getElementById('liveTodayText').innerText = `Huidige Maand: ${monthNames[currentMonth]}`;
         }
 
-        if (hrs === 0 && mins === 0 && secs === 0) {
+        if (now >= todaySun.sunset && (now - todaySun.sunset) < 1500) {
             jumpToToday();
+        }
+    }
+
+    // Uitgebreide Maan- & Son-data vir gekose dag op kalender
+    function updateMoonData() {
+        const loc = document.getElementById('locationSelect').value;
+        const parts = startDateStr.split('-').map(Number);
+        const targetEveDate = new Date(parts[0], parts[1] - 1, parts[2] + (selectedDay - 1));
+        const targetMainDate = new Date(parts[0], parts[1] - 1, parts[2] + selectedDay);
+
+        const pad = (n) => n.toString().padStart(2, '0');
+        document.getElementById('riseSetToggleBtn').innerText = 
+            riseSetMode === 'set' ? 'Modus: 🌅 Ondergang (Son & Maan Sak)' : 'Modus: 🌄 Opkoms (Son & Maan Op)';
+
+        let refSunTime, moonEventTime, diffMins, age;
+
+        if (riseSetMode === 'set') {
+            const sun = getSunTimesForDate(targetEveDate, loc);
+            const moon = getMoonTimesForDate(targetEveDate, loc);
+            refSunTime = sun.sunset;
+            moonEventTime = moon.moonset;
+            age = moon.age;
+            diffMins = Math.round((moonEventTime - refSunTime) / 60000);
+
+            document.getElementById('lblSunTime').innerText = "Sononder Tyd:";
+            document.getElementById('lblMoonTime').innerText = "Maansak & Lag Time:";
+        } else {
+            const sun = getSunTimesForDate(targetMainDate, loc);
+            const moon = getMoonTimesForDate(targetMainDate, loc);
+            refSunTime = sun.sunrise;
+            moonEventTime = moon.moonrise;
+            age = moon.age;
+            diffMins = Math.round((refSunTime - moonEventTime) / 60000);
+
+            document.getElementById('lblSunTime').innerText = "Sonopkoms Tyd:";
+            document.getElementById('lblMoonTime').innerText = "Maanopkoms & Lead Time:";
+        }
+
+        document.getElementById('accurateSunset').innerText = `${pad(refSunTime.getHours())}:${pad(refSunTime.getMinutes())}`;
+
+        const mTimeStr = `${pad(moonEventTime.getHours())}:${pad(moonEventTime.getMinutes())}`;
+        if (diffMins > 0 && diffMins < 720) {
+            const h = Math.floor(diffMins / 60);
+            const m = diffMins % 60;
+            const spanStr = h > 0 ? `${h}u ${m}m` : `${m} min`;
+            const suffix = riseSetMode === 'set' ? `+${spanStr} ná son` : `${spanStr} voor son`;
+            document.getElementById('moonLagTime').innerText = `${mTimeStr} (${suffix})`;
+        } else {
+            document.getElementById('moonLagTime').innerText = riseSetMode === 'set' ? `Reeds gesak voor sononder` : `Kom eers ná sonop op`;
+        }
+
+        let altDegrees = 0;
+        if (diffMins > 0 && diffMins < 650) {
+            const latFactor = loc === 'jerusalem' ? 0.85 : 0.88;
+            altDegrees = (diffMins / 4.2) * latFactor;
+            if (altDegrees > 85) altDegrees = 85;
+        }
+        document.getElementById('moonAltitude').innerText = degreesToHands(altDegrees);
+
+        const daysSinceAnchor = (refSunTime.getTime() - ANCHOR_DARK_MOON_UTC) / (1000 * 60 * 60 * 24);
+        const lunarNodeAngle = ((daysSinceAnchor / 27.2122) * 2 * Math.PI);
+        const relDegrees = (Math.sin(lunarNodeAngle) * 5.2 + ((age % 15) * 0.35)).toFixed(1);
+        const absDeg = Math.abs(relDegrees);
+
+        if (altDegrees <= 0) {
+            document.getElementById('moonRelPos').innerText = "Nie bo horison by son-tyd";
+        } else if (riseSetMode === 'set') {
+            const dir = relDegrees >= 0 ? (loc === 'jerusalem' ? "Links (Suid)" : "Regs (Noord)") : (loc === 'jerusalem' ? "Regs (Noord)" : "Links (Suid)");
+            document.getElementById('moonRelPos').innerText = `${absDeg}° ${dir} van Son`;
+        } else {
+            const dir = relDegrees >= 0 ? (loc === 'jerusalem' ? "Regs (Suid)" : "Links (Noord)") : (loc === 'jerusalem' ? "Links (Noord)" : "Regs (Suid)");
+            document.getElementById('moonRelPos').innerText = `${absDeg}° ${dir} van Son`;
+        }
+
+        const phaseAngle = (age / SYNODIC_MONTH) * 2 * Math.PI;
+        const illum = ((1 - Math.cos(phaseAngle)) / 2) * 100;
+        document.getElementById('moonAgeIllum').innerText = `${age.toFixed(1)}d (${illum.toFixed(1)}%)`;
+
+        const visEl = document.getElementById('moonVisibility');
+        if (age >= 0.85 && age <= 2.3) {
+            visEl.innerText = "Sekelmaan (Rosh Chodesh!)";
+            visEl.style.background = "#16a34a";
+        } else if (age < 0.85 || age > 28.6) {
+            visEl.innerText = "Donkermaan (Nie sigbaar)";
+            visEl.style.background = "#dc2626";
+        } else if (age >= 13.8 && age <= 15.8) {
+            visEl.innerText = "Volmaan";
+            visEl.style.background = "#ca8a04";
+        } else if (age < 13.8) {
+            visEl.innerText = "Wassende Maan (Aand)";
+            visEl.style.background = "#0284c7";
+        } else {
+            visEl.innerText = "Afnemende Maan (Oggend)";
+            visEl.style.background = "#4f46e5";
         }
     }
 
@@ -977,38 +1171,7 @@
         }
     }
 
-    function updateMoonData() {
-        const parts = startDateStr.split('-').map(Number);
-        const targetSunsetUTC = Date.UTC(parts[0], parts[1] - 1, parts[2] + (selectedDay - 1), 16, 30, 0);
-        
-        const daysSinceAnchor = (targetSunsetUTC - ANCHOR_DARK_MOON_UTC) / (1000 * 60 * 60 * 24);
-        let age = daysSinceAnchor % SYNODIC_MONTH;
-        if (age < 0) age += SYNODIC_MONTH;
-
-        const phaseAngle = (age / SYNODIC_MONTH) * 2 * Math.PI;
-        const illum = ((1 - Math.cos(phaseAngle)) / 2) * 100;
-
-        document.getElementById('moonAge').innerText = age.toFixed(1) + " dae";
-        document.getElementById('moonIllum').innerText = illum.toFixed(1) + "%";
-
-        const visEl = document.getElementById('moonVisibility');
-        if (age >= 0.8 && age <= 2.2) {
-            visEl.innerText = "Eerste Sekelmaan (Rosh Chodesh!)";
-            visEl.style.background = "#16a34a";
-        } else if (age < 0.8 || age > 28.6) {
-            visEl.innerText = "Donkermaan (Nie sigbaar)";
-            visEl.style.background = "#dc2626";
-        } else if (age >= 13.8 && age <= 15.8) {
-            visEl.innerText = "Volmaan (Middel van Maand)";
-            visEl.style.background = "#ca8a04";
-        } else if (age < 13.8) {
-            visEl.innerText = "Wassende Maan (1ste Helfte)";
-            visEl.style.background = "#0284c7";
-        } else {
-            visEl.innerText = "Afnemende Maan (2de Helfte)";
-            visEl.style.background = "#4f46e5";
-        }
-    }
+    
     // Bereken die presiese Omer-begindatum (1ste dag van die week ná die eerste Shabbat ná OB)
     function getOmerStartAbsoluteDay() {
         const currentParts = startDateStr.split('-').map(Number);
