@@ -319,101 +319,24 @@
         </div>
     </div>
 
-    <div class="controls">
-        <!-- 1. Ligging & Maan Waarneming -->
-        <div class="card">
-            <h3>1. Maanwaarneming Ligging</h3>
-            <select id="locationSelect" onchange="saveAndUpdate()">
-                <option value="jerusalem">Jerusalem, Israel (IST/IDT)</option>
-                <option value="local">Plaaslik - Noord-Kaap / SA (SAST)</option>
-            </select>
-            <div class="moon-info">
-                <span>Maan Ouderdom:</span>
-                <strong id="moonAge">-- dae</strong>
-            </div>
-            <div class="moon-info">
-                <span>Beligting:</span>
-                <strong id="moonIllum">--%</strong>
-            </div>
-            <div class="moon-info">
-                <span>Fase:</span>
-                <span class="badge" id="moonVisibility">Bereken...</span>
-            </div>
-        </div>
-
-        <!-- 2. Aviv / Nuwe Jaar Skakelaar -->
-        <div class="card">
-            <h3>2. Aviv (Gars) & Maand</h3>
-            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">
-                Gars ryp in Israel? Wissel Maand 1 / 13:
-            </p>
-            <button class="primary" onclick="toggleAviv()">
-                Toggle Aviv (<span id="avivStatus">Maand 10</span>)
-            </button>
-            <div class="btn-row">
-                <button onclick="prevMonth()">◀ Vorige</button>
-                <button onclick="nextMonth()">Volgende ▶</button>
-            </div>
-        </div>
-
-        <!-- 3. Rosh Chodesh / Nuwemaan Knoppie -->
-        <div class="card">
-            <h3>3. Nuwemaan (Rosh Chodesh)</h3>
-            <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">
-                Aand van sononder waarop sekel gesien is:
-            </p>
-            <input type="date" id="roshChodeshDate" onchange="setStartDate()">
-            <button onclick="toggleMonthLength()">
-                Maand Lengte: <strong id="monthLenText">30 Dae</strong>
-            </button>
-        </div>
-
-                <!-- 4. Visuele Siklus Teller -->
-        <div class="card">
-            <h3>4. Visuele Siklus-teller</h3>
-                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:4px; font-size:0.8rem; margin-top:4px; margin-bottom:6px;">
-                <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
-                    <input type="checkbox" id="chkFeasts" checked onchange="saveAndUpdate()" style="width:auto; margin:0;">
-                    <span>Feeste & Omer</span>
-                </label>
-                <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
-                    <input type="checkbox" id="chkFlood" onchange="saveAndUpdate()" style="width:auto; margin:0;">
-                    <span>Noag (40d & 150d)</span>
-                </label>
-                <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
-                    <input type="checkbox" id="chkSinai" onchange="saveAndUpdate()" style="width:auto; margin:0;">
-                    <span>Sinai (2x 40d)</span>
-                </label>
-            </div>
-
-            <select id="cyclePreset" onchange="applyCyclePreset()">
-                <option value="none">Geen Eie Siklus</option>
-                <option value="40">Eie: 40 Dae Siklus</option>
-                <option value="50">Eie: 50 Dae Telling</option>
-                <option value="7">Eie: 7 Dae Siklus</option>
-                <option value="custom">Eie: Kies aantal dae...</option>
-            </select>
-            <div class="btn-row" id="customCycleRow" style="display:none;">
-                <input type="number" id="customCycleDays" min="2" max="400" value="40" onchange="saveAndUpdate()">
-            </div>
-            <button onclick="startCycleOnSelectedDay()">
-                ▶ Begin Eie Siklus op Dag <span id="lblSelectedDay">10</span>
-            </button>
-        </div>
-</div>
-
-    <!-- Aansig Skakelaar -->
+        <!-- Aansig Skakelaar -->
     <div class="tabs">
         <button class="tab-btn active" id="tabCal" onclick="switchTab('calendar')">📅 Kalender Aansig</button>
         <button class="tab-btn" id="tabList" onclick="switchTab('list')">📜 Soek Alle Bybelse Datums (Bekend & Berekend)</button>
     </div>
 
-    <!-- KALENDER AANSIG -->
+    <!-- KALENDER AANSIG (Bo-aan vir maklike lees) -->
     <div id="calendarView">
         <div class="card">
             <div class="calendar-header">
-                <h2 id="calendarTitle" style="margin:0; color:var(--accent);">--</h2>
-                <span id="gregorianRange" style="color:var(--text-muted); font-size:0.88rem;"></span>
+                <div>
+                    <h2 id="calendarTitle" style="margin:0; color:var(--accent); font-size:1.5rem;">--</h2>
+                    <span id="gregorianRange" style="color:var(--text-muted); font-size:0.9rem;"></span>
+                </div>
+                <div class="btn-row" style="width:auto;">
+                    <button onclick="prevMonth()" style="width:auto; margin-top:0; padding:8px 14px;">◀ Vorige</button>
+                    <button onclick="nextMonth()" style="width:auto; margin-top:0; padding:8px 14px;">Volgende ▶</button>
+                </div>
             </div>
             <div class="calendar-grid">
                 <div class="day-name">1ste Dag<br><span style="font-size:0.7rem; font-weight:normal;">(Son)</span></div>
@@ -427,20 +350,108 @@
             <div class="calendar-grid" id="calendarGrid" style="margin-top:8px;"></div>
         </div>
 
-        <div class="scripture-box">
-            <h2 id="selectedDayTitle">Kies 'n dag op die kalender</h2>
+        <!-- Bybelse Notas direk onder die kalender -->
+        <div class="scripture-box" style="margin-bottom: 20px;">
+            <h2 id="selectedDayTitle">Kies ’n dag op die kalender</h2>
             <div id="scriptureContent"></div>
         </div>
     </div>
 
     <!-- VOLLEDIGE LYS & SOEK AANSIG -->
-    <div id="listView" style="display:none;">
+    <div id="listView" style="display:none; margin-bottom: 20px;">
         <div class="card">
             <h3>Deursoek alle Bybelse datums & berekende tydstippe</h3>
-            <input type="text" id="searchInput" onkeyup="renderFullList()" placeholder="Tik 'n sleutelwoord in (bv. Noag, reën, ark, Pasga, Sinai, Esegiël, Tempel, Berekend)...">
+            <input type="text" id="searchInput" onkeyup="renderFullList()" placeholder="Tik ’n sleutelwoord in (bv. Noag, reën, ark, Pesach, Sinai, Esegiël, Tempel, Berekend)...">
             <div id="fullListContainer" style="margin-top: 15px;"></div>
         </div>
     </div>
+
+    <!-- VERSTELBARE OPSIES (Nou netjies onderaan) -->
+    <div style="margin-top: 10px; border-top: 1px solid var(--border); padding-top: 15px;">
+        <h3 style="color: var(--text-muted); font-size: 0.95rem; margin: 0 0 12px; text-transform: uppercase; letter-spacing: 1px;">⚙️ Kalender Instellings & Siklus-opsies</h3>
+        <div class="controls">
+            <!-- 1. Ligging & Maan Waarneming -->
+            <div class="card">
+                <h3>1. Maanwaarneming Ligging</h3>
+                <select id="locationSelect" onchange="saveAndUpdate()">
+                    <option value="jerusalem">Jerusalem, Israel (IST/IDT)</option>
+                    <option value="local">Plaaslik - Noord-Kaap / SA (SAST)</option>
+                </select>
+                <div class="moon-info">
+                    <span>Maan Ouderdom:</span>
+                    <strong id="moonAge">-- dae</strong>
+                </div>
+                <div class="moon-info">
+                    <span>Beligting:</span>
+                    <strong id="moonIllum">--%</strong>
+                </div>
+                <div class="moon-info">
+                    <span>Fase:</span>
+                    <span class="badge" id="moonVisibility">Bereken...</span>
+                </div>
+            </div>
+
+            <!-- 2. Aviv / Nuwe Jaar Skakelaar -->
+            <div class="card">
+                <h3>2. Aviv (Gars) & Maand</h3>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">
+                    Gars ryp in Israel? Wissel Maand 1 / 13:
+                </p>
+                <button class="primary" onclick="toggleAviv()">
+                    Toggle Aviv (<span id="avivStatus">Maand 10</span>)
+                </button>
+                <div class="btn-row">
+                    <button onclick="prevMonth()">◀ Vorige</button>
+                    <button onclick="nextMonth()">Volgende ▶</button>
+                </div>
+            </div>
+
+            <!-- 3. Rosh Chodesh / Nuwemaan Knoppie -->
+            <div class="card">
+                <h3>3. Nuwemaan (Rosh Chodesh)</h3>
+                <p style="font-size: 0.8rem; color: var(--text-muted); margin: 0;">
+                    Aand van sononder waarop sekel gesien is:
+                </p>
+                <input type="date" id="roshChodeshDate" onchange="setStartDate()">
+                <button onclick="toggleMonthLength()">
+                    Maand Lengte: <strong id="monthLenText">30 Dae</strong>
+                </button>
+            </div>
+
+            <!-- 4. Visuele Siklus Teller -->
+            <div class="card">
+                <h3>4. Visuele Siklus-teller</h3>
+                <div style="display:grid; grid-template-columns: 1fr 1fr; gap:4px; font-size:0.8rem; margin-top:4px; margin-bottom:6px;">
+                    <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+                        <input type="checkbox" id="chkFeasts" checked onchange="saveAndUpdate()" style="width:auto; margin:0;">
+                        <span>Feeste & Omer</span>
+                    </label>
+                    <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+                        <input type="checkbox" id="chkFlood" onchange="saveAndUpdate()" style="width:auto; margin:0;">
+                        <span>Noag (40d & 150d)</span>
+                    </label>
+                    <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+                        <input type="checkbox" id="chkSinai" onchange="saveAndUpdate()" style="width:auto; margin:0;">
+                        <span>Sinai (2x 40d)</span>
+                    </label>
+                </div>
+                <select id="cyclePreset" onchange="applyCyclePreset()">
+                    <option value="none">Geen Eie Siklus</option>
+                    <option value="40">Eie: 40 Dae Siklus</option>
+                    <option value="50">Eie: 50 Dae Telling</option>
+                    <option value="7">Eie: 7 Dae Siklus</option>
+                    <option value="custom">Eie: Kies aantal dae...</option>
+                </select>
+                <div class="btn-row" id="customCycleRow" style="display:none;">
+                    <input type="number" id="customCycleDays" min="2" max="400" value="40" onchange="saveAndUpdate()">
+                </div>
+                <button onclick="startCycleOnSelectedDay()">
+                    ▶ Begin Eie Siklus op Dag <span id="lblSelectedDay">10</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
 </div>
 
 <script>
