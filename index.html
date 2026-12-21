@@ -195,7 +195,7 @@
         }
         .day-cell.shabbat-col { background-color: #172554; }
                 .day-cell.high-shabbat {
-            background-color: #3b1d4a;
+            background-color: #3b1d4a; !important;
             border: 1px solid #c084fc;
         }
         .high-shabbat-tag {
@@ -1168,8 +1168,9 @@
             const weekdayIdx = cellMain.getDay();
 
                         if (weekdayIdx === 6) cell.classList.add('shabbat-col');
+                        if (weekdayIdx === 6) cell.classList.add('shabbat-col');
             if (weekdayIdx === 5) cell.classList.add('prep-col');
-            const highShab = isHighShabbat(currentMonth, d);
+            let highShab = isHighShabbat(currentMonth, d);
             if (highShab) cell.classList.add('high-shabbat');
             if (d === selectedDay) cell.classList.add('selected');
             if (d === todayInfo.bibDay) cell.classList.add('today');
@@ -1199,6 +1200,8 @@
                 getAutoBiblicalCycles(currentMonth, d).forEach(txt => {
                     cycleHtml += `<div class="cycle-badge">${txt}</div>`;
                     if (txt.includes("CHAG HASHAVUOT")) {
+                        highShab = true;
+                        cell.classList.add('high-shabbat');
                         shortTitleHtml = `<div style="font-size:0.74rem; color:#4ade80; font-weight:bold; margin-top:4px;">CHAG HASHAVUOT</div>`;
                     }
                 });
