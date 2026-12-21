@@ -534,8 +534,11 @@
             { ref: "Eksodus 19:1", desc: "Aankoms by Sinai: Israel kom in die woestyn Sinai aan." },
             { ref: "Esegiël 31:1", desc: "God spreek tot Esegiël oor die val van Assirië en Farao." }
         ],
-        "3-3": [
-            { ref: "Eksodus 19:10-11", calc: true, desc: "3 Dae Heiliging: God gee 3 dae voorbereidingstyd voordat Hy op berg Sinai neerdaal." }
+           "3-3": [
+            { ref: "Eksodus 19:10-11", calc: true, desc: "Heiliging voor Sinai: God beveel Moses om die volk twee dae te heilig ter voorbereiding van die derde dag." }
+        ],
+        "3-6": [
+            { ref: "Eksodus 19:16-20 / Eksodus 20:1-17", calc: true, desc: "TORAH OP BERG SINAI: Op die derde dag ná hul heiliging daal YHVH in vuur en donderweer op berg Sinai neer en spreek die Tien Gebooie uit." }
         ],
         "3-7": [
             { ref: "Eksodus 24:16-18", calc: true, desc: "Sinai 40 Dae (1): Moses gaan die wolk op berg Sinai binne vir sy eerste 40 dae en 40 nagte." }
@@ -1229,7 +1232,19 @@
         titleEl.innerText = `${monthNames[currentMonth]} — Dag ${selectedDay} (${wkDayName})`;
         document.getElementById('lblSelectedDay').innerText = selectedDay;
 
-        const events = biblicalEvents[key];
+                let events = biblicalEvents[key] ? [...biblicalEvents[key]] : [];
+        if (currentMonth <= 12) {
+            const { omerDay1 } = getOmerStartAbsoluteDay();
+            const absDay = (currentMonth - 1) * 30 + selectedDay;
+
+            if (absDay === omerDay1) {
+                events.unshift({ ref: "Levitikus 23:11, 15", calc: true, desc: "OMER BEGIN (Dag 1/50 - Yom HaBikkurim): Eerste dag van die week ná die Shabbat ná Chag HaMatzot; die eersteling-gerf word beweeg en nuwe graan mag geëet word." });
+            }
+            if (absDay === omerDay1 + 49) {
+                events.unshift({ ref: "Levitikus 23:15-21 / Handelinge 2:1", calc: true, desc: "CHAG HASHAVUOT (Wekefees - Dag 50/50): Voltooiing van die 7 volle weke (49 dae); ’n Shabbaton en twee gesuurde brode van die nuwe koringoes word gebring." });
+            }
+        }
+
         if (events && events.length > 0) {
             contentEl.innerHTML = events.map(ev => `
                 <div class="scripture-item">
