@@ -1013,6 +1013,38 @@
     }
 
         // Outomatiese Bybelse siklusse met individuele skakelaars (almal tel van 1 tot einde)
+        // Die Rusdae (Shabbaton van Levitikus 23) + Geloftedag (9-29)
+    function isHighShabbat(m, d) {
+        const highShabbats = [
+            "1-15", // 1ste Dag van Chag HaMatzot (Ongesuurde Brode)
+            "1-21", // 7de Dag van Chag HaMatzot (Ongesuurde Brode)
+            "7-1",  // Yom Teruah (Dag van Geklank - Moed / Shabbaton)
+            "7-10", // Yom Kippur (Groot Versoendag - Shabbaton)
+            "7-15", // 1ste Dag van Chag HaSukkot (Loofhutte)
+            "7-22", // Shemini Atzeret (Agtste Dag - Shabbaton)
+            "9-29"  // Geloftedag (16 Des 1838 - Donkermaan van 9de Maand Kislev)
+        ];
+        return highShabbats.includes(`${m}-${d}`);
+    }
+
+    // Bereken die presiese Omer-begindatum (1ste dag van die week ná die eerste Shabbat ná Chag HaMatzot)
+    function getOmerStartAbsoluteDay() {
+        const currentParts = startDateStr.split('-').map(Number);
+        const currentDay1Main = new Date(currentParts[0], currentParts[1] - 1, currentParts[2] + 1);
+        
+        const approxDaysOffset = (currentMonth - 1) * 30;
+        const month1Day1Weekday = (((currentDay1Main.getDay() - approxDaysOffset) % 7) + 7) % 7;
+        const day21Weekday = (month1Day1Weekday + 20) % 7;
+        
+        let daysToShabbat = (6 - day21Weekday + 7) % 7;
+        if (daysToShabbat === 0) daysToShabbat = 7;
+
+        const shabbatAfterOB = 21 + daysToShabbat;
+        const omerDay1 = shabbatAfterOB + 1;
+        return { shabbatAfterOB, omerDay1 };
+    }
+
+    // Outomatiese Bybelse siklusse met individuele skakelaars (almal tel van 1 tot einde)
     function getAutoBiblicalCycles(m, d) {
         const absBibDay = (m - 1) * 30 + d;
         let badges = [];
@@ -1070,89 +1102,6 @@
                 const s2 = absBibDay - 150;
                 badges.push(s2 === 40 ? `Sinai (2): 40/40 ✓` : `Sinai (2): ${s2}/40`);
             }
-        }
-
-        return badges;
-    }
-
-    // Die Rusdae (Shabbaton van Levitikus 23) + Geloftedag (9-29)
-    function isHighShabbat(m, d) {
-        const highShabbats = [
-            "1-15", // 1ste Dag van Chag HaMatzot (Ongesuurde Brode)
-            "1-21", // 7de Dag van Chag HaMatzot (Ongesuurde Brode)
-            "7-1",  // Yom Teruah (Dag van Geklank - Moed / Shabbaton)
-            "7-10", // Yom Kippur (Groot Versoendag - Shabbaton)
-            "7-15", // 1ste Dag van Chag HaSukkot (Loofhutte)
-            "7-22", // Shemini Atzeret (Agtste Dag - Shabbaton)
-            "9-29"  // Geloftedag (16 Des 1838 - Donkermaan van 9de Maand Kislev)
-        ];
-        return highShabbats.includes(`${m}-${d}`);
-    }
-
-    // Bereken die presiese Omer-begindatum (1ste dag van die week ná die eerste Shabbat ná Chag HaMatzot)
-    function getOmerStartAbsoluteDay() {
-        const currentParts = startDateStr.split('-').map(Number);
-        const currentDay1Main = new Date(currentParts[0], currentParts[1] - 1, currentParts[2] + 1);
-        
-        const approxDaysOffset = (currentMonth - 1) * 30;
-        const month1Day1Weekday = (((currentDay1Main.getDay() - approxDaysOffset) % 7) + 7) % 7;
-        const day21Weekday = (month1Day1Weekday + 20) % 7;
-        
-        let daysToShabbat = (6 - day21Weekday + 7) % 7;
-        if (daysToShabbat === 0) daysToShabbat = 7;
-
-        const shabbatAfterOB = 21 + daysToShabbat;
-        const omerDay1 = shabbatAfterOB + 1;
-        return { shabbatAfterOB, omerDay1 };
-    }
-
-    // Outomatiese Bybelse siklusse (Pesach, Matzot, Brood-siklus, Omer/Shavuot, Vloed, Sinai & Sukkot)
-    function getAutoBiblicalCycles(m, d) {
-        const absBibDay = (m - 1) * 30 + d;
-        let badges = [];
-
-        if (m >= 1 && m <= 3) {
-            const { shabbatAfterOB, omerDay1 } = getOmerStartAbsoluteDay();
-
-            // Pesach Lam-ondersoek & Slag (Maand 1, Dag 10 tot 14)
-            if (m === 1 && d >= 10 && d <= 14) {
-                const pesachDay = d - 9;
-                badges.push(d === 14 ? `PESACH (Slag): 5/5 ✓` : `Pesach Lam: ${pesachDay}/5`);
-            }
-
-            // Fase A: 7 Dae Chag HaMatzot / Ongesuurde Brode (Maand 1, Dag 15-21)
-            if (m === 1 && d >= 15 && d <= 21) {
-                badges.push(`Chag HaMatzot: ${d - 14}/7`);
-            }
-            // Fase B: Die "Geen Nuwe Graan"-gaping (Dag 22 tot die Shabbat ná Matzot)
-            else if (m === 1 && d > 21 && d <= shabbatAfterOB) {
-                badges.push(d === shabbatAfterOB ? `Shabbat (Wag op Offer)` : `Geen Nuwe Graan`);
-            }
-            // Fase C: Die 50-dae Omer-telling (Begin op Sondag ná Shabbat na Matzot)
-            if (absBibDay >= omerDay1 && absBibDay < omerDay1 + 50) {
-                const omerCount = absBibDay - omerDay1 + 1;
-                if (omerCount === 1) badges.push(`Omer 1/50 (Bikkurim)`);
-                else if (omerCount === 50) badges.push(`CHAG HASHAVUOT: 50/50 ✓`);
-                else badges.push(`Omer: ${omerCount}/50`);
-            }
-        }
-
-        if (absBibDay >= 47 && absBibDay <= 86) {
-            const rainDay = absBibDay - 46;
-            badges.push(rainDay === 40 ? `Reën Stop: 40/40 ✓` : `40d Reën: ${rainDay}/40`);
-        }
-        if (absBibDay >= 47 && absBibDay <= 197) {
-            const floodDay = absBibDay - 46;
-            badges.push(floodDay === 150 ? `Ark Vas: 150/150 ✓` : `Waters: ${floodDay}/150`);
-        }
-        if (absBibDay >= 67 && absBibDay <= 106) {
-            badges.push(`Sinai (1): ${absBibDay - 66}/40`);
-        }
-        if (absBibDay >= 151 && absBibDay <= 190) {
-            badges.push(`Sinai (2): ${absBibDay - 150}/40`);
-        }
-        if (m === 7 && d >= 15 && d <= 21) {
-            badges.push(`Chag HaSukkot: ${d - 14}/7`);
         }
 
         return badges;
