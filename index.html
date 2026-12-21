@@ -919,19 +919,25 @@
             `${riseSetMode === 'set' ? 'Sononder' : 'Sonopkoms'} (${sunTimeStr}):`;
         document.getElementById('sunsetCountdown').innerText = formatDiff(targetSun);
 
-        // 2. Maan Afteller
+               // 2. Maan Afteller (kyk ook na gister se aand-siklus as die maan eers vanoggend sak!)
+        const yest = new Date(now);
+        yest.setDate(yest.getDate() - 1);
+        const yestMoon = getMoonTimesForDate(yest, loc);
         const todayMoon = getMoonTimesForDate(now, loc);
-        let targetMoon = riseSetMode === 'set' ? todayMoon.moonset : todayMoon.moonrise;
-        if (now >= targetMoon) {
-            const tmrw = new Date(now);
-            tmrw.setDate(tmrw.getDate() + 1);
-            const tmrwMoon = getMoonTimesForDate(tmrw, loc);
-            targetMoon = riseSetMode === 'set' ? tmrwMoon.moonset : tmrwMoon.moonrise;
-        }
+        const tmrw = new Date(now);
+        tmrw.setDate(tmrw.getDate() + 1);
+        const tmrwMoon = getMoonTimesForDate(tmrw, loc);
+
+        const candidates = riseSetMode === 'set' 
+            ? [yestMoon.moonset, todayMoon.moonset, tmrwMoon.moonset]
+            : [yestMoon.moonrise, todayMoon.moonrise, tmrwMoon.moonrise];
+        const targetMoon = candidates.find(t => t > now) || todayMoon.moonset;
+
         const moonTimeStr = `${pad(targetMoon.getHours())}:${pad(targetMoon.getMinutes())}`;
         document.getElementById('moonTimerLabel').innerText = 
             `${riseSetMode === 'set' ? 'Maansak' : 'Maanopkoms'} (${moonTimeStr}):`;
         document.getElementById('moonCountdown').innerText = formatDiff(targetMoon);
+
 
         // 3. Vandag Status Banier
         const gregOptions = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
