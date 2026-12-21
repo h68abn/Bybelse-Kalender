@@ -404,6 +404,34 @@
                 <div class="moon-info">
                     <span>Waarneming:</span>
                     <span class="badge" id="moonVisibility">Bereken...</span>
+                                    <!-- Visuele Sekelmaan Horison-skets (slegs vir Dag 1-3 van die nuwe maand) -->
+                <div id="crescentVisualBox" style="display:none; margin-top:12px; background:#090d16; border:1px solid #334155; border-radius:8px; padding:10px; text-align:center;">
+                    <div style="font-size:0.75rem; color:var(--accent); margin-bottom:6px; font-weight:bold;" id="crescentVisualTitle">
+                        🌙 Nuwemaan Horison-gids (Armlengte)
+                    </div>
+                    <svg id="horizonSvg" viewBox="0 0 300 130" style="width:100%; height:auto; background:linear-gradient(180deg, #090d16 0%, #1e1b4b 75%, #7c2d12 100%); border-radius:6px;">
+                        <!-- Horison lyn -->
+                        <line x1="0" y1="105" x2="300" y2="105" stroke="#94a3b8" stroke-width="1.5" />
+                        <text x="8" y="120" fill="#94a3b8" font-size="9" id="svgLeftLbl">LINKS</text>
+                        <text x="292" y="120" fill="#94a3b8" font-size="9" text-anchor="end" id="svgRightLbl">REGS</text>
+                        
+                        <!-- Son op die horison (middel x=150, y=105) -->
+                        <circle cx="150" cy="105" r="10" fill="#f59e0b" opacity="0.9" />
+                        <text x="150" y="122" fill="#fbbf24" font-size="9" text-anchor="middle">SON</text>
+
+                        <!-- Stippellyne vir afstand -->
+                        <line id="svgGuideX" x1="150" y1="105" x2="180" y2="105" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3,2" />
+                        <line id="svgGuideY" x1="180" y1="105" x2="180" y2="75" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3,2" />
+
+                        <!-- Die Sekelmaan -->
+                        <g id="svgMoonGroup" transform="translate(180, 75)">
+                            <circle cx="0" cy="0" r="6" fill="#fef08a" />
+                            <circle id="svgMoonShadow" cx="-2.5" cy="-1" r="5.5" fill="#171738" />
+                        </g>
+                    </svg>
+                    <div style="font-size:0.75rem; color:#cbd5e1; margin-top:5px;" id="crescentHandGuide">--</div>
+                </div>
+
                 </div>
 
             </div>
@@ -1019,15 +1047,48 @@
         const relDegrees = (Math.sin(lunarNodeAngle) * 5.2 + ((age % 15) * 0.35)).toFixed(1);
         const absDeg = Math.abs(relDegrees);
 
+               const visualBox = document.getElementById('crescentVisualBox');
+
         if (altDegrees <= 0) {
-            document.getElementById('moonRelPos').innerText = "Nie bo horison by son-tyd";
-        } else if (riseSetMode === 'set') {
-            const dir = relDegrees >= 0 ? (loc === 'jerusalem' ? "Links (Suid)" : "Regs (Noord)") : (loc === 'jerusalem' ? "Regs (Noord)" : "Links (Suid)");
-            document.getElementById('moonRelPos').innerText = `${absDeg}° ${dir} van Son`;
+            document.getElementById('moonRelPos').innerText = "Onder horison by son-tyd";
+            if (visualBox) visualBox.style.display = "none";
         } else {
-            const dir = relDegrees >= 0 ? (loc === 'jerusalem' ? "Regs (Suid)" : "Links (Noord)") : (loc === 'jerusalem' ? "Links (Noord)" : "Regs (Suid)");
-            document.getElementById('moonRelPos').innerText = `${absDeg}° ${dir} van Son`;
+            const side = azDiff >= 0 ? "Regs" : "Links";
+            const sideHands = degreesToHands(Math.abs(azDiff));
+            document.getElementById('moonRelPos').innerText = `${sideHands} ${side} (${moonCompass})`;
+
+            // Wys die grafiese horison-gids slegs vir die eerste 3 dae van die nuwe maand
+            if (visualBox) {
+                if (selectedDay >= 1 && selectedDay <= 3 && age <= 4.5) {
+                    visualBox.style.display = "block";
+                    document.getElementById('crescentVisualTitle').innerText = `🌙 Dag ${selectedDay} Horison-gids (${riseSetMode === 'set' ? 'Wes - Sononder' : 'Oos - Sonop'})`;
+                    document.getElementById('svgLeftLbl').innerText = riseSetMode === 'set' ? "SUID (Links)" : "NOORD (Links)";
+                    document.getElementById('svgRightLbl').innerText = riseSetMode === 'set' ? "NOORD (Regs)" : "SUID (Regs)";
+
+                    // Skaal: 1° = 4.5 pixels op die SVG (begrens sodat dit mooi binne die boksie bly)
+                    const clampedAz = Math.max(-28, Math.min(28, azDiff));
+                    const clampedAlt = Math.max(2, Math.min(20, altDegrees));
+                    const moonX = 150 + (clampedAz * 4.5);
+                    const moonY = 105 - (clampedAlt * 4.5);
+
+                    document.getElementById('svgGuideX').setAttribute('x2', moonX);
+                    document.getElementById('svgGuideY').setAttribute('x1', moonX);
+                    document.getElementById('svgGuideY').setAttribute('x2', moonX);
+                    document.getElementById('svgGuideY').setAttribute('y2', moonY);
+                    document.getElementById('svgMoonGroup').setAttribute('transform', `translate(${moonX}, ${moonY})`);
+                    
+                    // Draai sekelmaan-skaduwee volgens halfrond en aand/oggend
+                    const shadowOffset = (riseSetMode === 'set') ? (loc === 'jerusalem' ? -2.8 : 2.8) : (loc === 'jerusalem' ? 2.8 : -2.8);
+                    document.getElementById('svgMoonShadow').setAttribute('cx', shadowOffset);
+
+                    document.getElementById('crescentHandGuide').innerText = 
+                        `Kyk ${sideHands} ${side} van die son, en ${degreesToHands(altDegrees)} op bo die horison.`;
+                } else {
+                    visualBox.style.display = "none";
+                }
+            }
         }
+
 
         const phaseAngle = (age / SYNODIC_MONTH) * 2 * Math.PI;
         const illum = ((1 - Math.cos(phaseAngle)) / 2) * 100;
@@ -1339,6 +1400,7 @@
             const key = `${currentMonth}-${d}`;
             const dayEvents = biblicalEvents[key];
             const hasEvent = dayEvents !== undefined;
+            const isCrescentWindow = (d >= 1 && d <= 3);
 
             // Haal 'n kort titel uit vir op die kalenderblokkie self
             let shortTitleHtml = "";
@@ -1378,6 +1440,8 @@
                 <div>
                     <span class="bib-num">${d}</span>
                     ${d === todayInfo.bibDay ? '<span class="today-tag">VANDAG</span>' : ''}
+                                        ${isCrescentWindow ? '<span title="Nuwemaan waarnemingsvenster (klik vir horison-gids)" style="font-size:0.85rem; margin-left:3px;">🌙</span>' : ''}
+
                     ${highShab ? '<span class="high-shabbat-tag">RUS-DAG</span>' : ''}
                     ${shortTitleHtml}
                 </div>
