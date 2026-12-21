@@ -371,10 +371,21 @@
                 <!-- 4. Visuele Siklus Teller -->
         <div class="card">
             <h3>4. Visuele Siklus-teller</h3>
-            <label style="display:flex; align-items:center; gap:8px; font-size:0.85rem; margin-top:4px; cursor:pointer;">
-                <input type="checkbox" id="autoCyclesToggle" checked onchange="saveAndUpdate()" style="width:auto; margin:0;">
-                <span>Wys Bybelse siklusse outomaties</span>
-            </label>
+                        <div style="display:grid; grid-template-columns: 1fr 1fr; gap:4px; font-size:0.8rem; margin-top:4px; margin-bottom:6px;">
+                <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+                    <input type="checkbox" id="chkFeasts" checked onchange="saveAndUpdate()" style="width:auto; margin:0;">
+                    <span>Feeste & Omer</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+                    <input type="checkbox" id="chkFlood" onchange="saveAndUpdate()" style="width:auto; margin:0;">
+                    <span>Noag (40d & 150d)</span>
+                </label>
+                <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+                    <input type="checkbox" id="chkSinai" onchange="saveAndUpdate()" style="width:auto; margin:0;">
+                    <span>Sinai (2x 40d)</span>
+                </label>
+            </div>
+
             <select id="cyclePreset" onchange="applyCyclePreset()">
                 <option value="none">Geen Eie Siklus</option>
                 <option value="40">Eie: 40 Dae Siklus</option>
@@ -1001,48 +1012,69 @@
         return { shabbatAfterOB, omerDay1 };
     }
 
-    // Outomatiese Bybelse siklusse (Brood-siklus, Omer-telling, Vloed & Sinai)
+        // Outomatiese Bybelse siklusse met individuele skakelaars (almal tel van 1 tot einde)
     function getAutoBiblicalCycles(m, d) {
         const absBibDay = (m - 1) * 30 + d;
         let badges = [];
 
-        if (m >= 1 && m <= 3) {
-            const { shabbatAfterOB, omerDay1 } = getOmerStartAbsoluteDay();
+        const showFeasts = document.getElementById('chkFeasts') ? document.getElementById('chkFeasts').checked : true;
+        const showFlood = document.getElementById('chkFlood') ? document.getElementById('chkFlood').checked : false;
+        const showSinai = document.getElementById('chkSinai') ? document.getElementById('chkSinai').checked : false;
 
-            if (m === 1 && d >= 15 && d <= 21) {
-                badges.push(`OB Brood: ${d - 14}/7`);
+        // 1. Feeste, Brood-siklus & Omer-telling
+        if (showFeasts) {
+            if (m >= 1 && m <= 3) {
+                const { shabbatAfterOB, omerDay1 } = getOmerStartAbsoluteDay();
+
+                if (m === 1 && d >= 10 && d <= 14) {
+                    const pesachDay = d - 9;
+                    badges.push(d === 14 ? `PESACH (Slag): 5/5 ✓` : `Pesach Lam: ${pesachDay}/5`);
+                }
+                if (m === 1 && d >= 15 && d <= 21) {
+                    badges.push(`Chag HaMatzot: ${d - 14}/7`);
+                }
+                else if (m === 1 && d > 21 && d <= shabbatAfterOB) {
+                    badges.push(d === shabbatAfterOB ? `Shabbat (Wag op Offer)` : `Geen Nuwe Graan`);
+                }
+                if (absBibDay >= omerDay1 && absBibDay < omerDay1 + 50) {
+                    const omerCount = absBibDay - omerDay1 + 1;
+                    if (omerCount === 1) badges.push(`Omer 1/50 (Bikkurim)`);
+                    else if (omerCount === 50) badges.push(`CHAG HASHAVUOT: 50/50 ✓`);
+                    else badges.push(`Omer: ${omerCount}/50`);
+                }
             }
-            else if (m === 1 && d > 21 && d <= shabbatAfterOB) {
-                badges.push(d === shabbatAfterOB ? `Shabbat (Wag op Offer)` : `Geen Nuwe Graan`);
-            }
-            if (absBibDay >= omerDay1 && absBibDay < omerDay1 + 50) {
-                const omerCount = absBibDay - omerDay1 + 1;
-                if (omerCount === 1) badges.push(`Omer 1/50 (Eerstelinge)`);
-                else if (omerCount === 50) badges.push(`SHAVUOT: 50/50 ✓`);
-                else badges.push(`Omer: ${omerCount}/50`);
+            if (m === 7 && d >= 15 && d <= 21) {
+                badges.push(`Chag HaSukkot: ${d - 14}/7`);
             }
         }
 
-        if (absBibDay >= 47 && absBibDay <= 86) {
-            const rainDay = absBibDay - 46;
-            badges.push(rainDay === 40 ? `Reën Stop: 40/40 ✓` : `40d Reën: ${rainDay}/40`);
+        // 2. Noag se Vloed (40 Dae Reën & 150 Dae Waters - albei tel netjies van 1 af)
+        if (showFlood) {
+            if (absBibDay >= 47 && absBibDay <= 86) {
+                const rainDay = absBibDay - 46;
+                badges.push(rainDay === 40 ? `Reën Stop: 40/40 ✓` : `40d Reën: ${rainDay}/40`);
+            }
+            if (absBibDay >= 47 && absBibDay <= 196) {
+                const floodDay = absBibDay - 46;
+                badges.push(floodDay === 150 ? `Waters 150/150 ✓` : `Waters: ${floodDay}/150`);
+            }
         }
-        if (absBibDay >= 47 && absBibDay <= 197) {
-            const floodDay = absBibDay - 46;
-            badges.push(floodDay === 150 ? `Ark Vas: 150/150 ✓` : `Waters: ${floodDay}/150`);
-        }
-        if (absBibDay >= 67 && absBibDay <= 106) {
-            badges.push(`Sinai (1): ${absBibDay - 66}/40`);
-        }
-        if (absBibDay >= 151 && absBibDay <= 190) {
-            badges.push(`Sinai (2): ${absBibDay - 150}/40`);
-        }
-        if (m === 7 && d >= 15 && d <= 21) {
-            badges.push(`Sukkot: ${d - 14}/7`);
+
+        // 3. Moses se twee 40-dae tydperke op Berg Sinai (1 tot 40)
+        if (showSinai) {
+            if (absBibDay >= 67 && absBibDay <= 106) {
+                const s1 = absBibDay - 66;
+                badges.push(s1 === 40 ? `Sinai (1): 40/40 ✓` : `Sinai (1): ${s1}/40`);
+            }
+            if (absBibDay >= 151 && absBibDay <= 190) {
+                const s2 = absBibDay - 150;
+                badges.push(s2 === 40 ? `Sinai (2): 40/40 ✓` : `Sinai (2): ${s2}/40`);
+            }
         }
 
         return badges;
     }
+
     // Die Rusdae (Shabbaton van Levitikus 23) + Geloftedag (9-29)
     function isHighShabbat(m, d) {
         const highShabbats = [
@@ -1193,10 +1225,9 @@
                 shortTitleHtml = `<div style="font-size:0.72rem; color:var(--accent); font-weight:600; margin-top:4px; line-height:1.2;">${shortLabel}${extraCount}</div>`;
             }
 
-            // Visuele Siklus-teller berekening
+                       // Visuele Siklus-teller berekening
             let cycleHtml = "";
-            const showAuto = document.getElementById('autoCyclesToggle') ? document.getElementById('autoCyclesToggle').checked : true;
-            if (showAuto && currentMonth <= 12) {
+            if (currentMonth <= 12) {
                 getAutoBiblicalCycles(currentMonth, d).forEach(txt => {
                     cycleHtml += `<div class="cycle-badge">${txt}</div>`;
                     if (txt.includes("CHAG HASHAVUOT")) {
