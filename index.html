@@ -472,33 +472,33 @@
     </div>
 
 </div>
-    <!-- GROOT MIDDEL-OPSPRINGVENSTER VIR NUWEMAAN HORISON-GIDS -->
+        <!-- GROOT MIDDEL-OPSPRINGVENSTER VIR VASTE SONSAK-KIEKIE -->
     <div id="crescentVisualBox" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); z-index:9999; width:92%; max-width:460px; background:#0f172a; border:2px solid var(--accent); border-radius:14px; padding:18px; box-shadow:0 20px 50px rgba(0,0,0,0.85); text-align:center;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
             <span style="font-size:1rem; color:var(--accent); font-weight:bold;" id="crescentVisualTitle">
-                🌙 Nuwemaan Horison-gids
+                🌙 Sonsak Horison-kiekie
             </span>
-            <button onclick="document.getElementById('crescentVisualBox').style.display='none'" style="width:auto; margin:0; padding:4px 10px; background:#dc2626; color:white; border:none; font-weight:bold;">
+            <button onclick="document.getElementById('crescentVisualBox').style.display='none'" style="width:auto; margin:0; padding:4px 10px; background:#dc2626; color:white; border:none; border-radius:6px; font-weight:bold;">
                 ✕ Maak Toe
             </button>
         </div>
-        <svg id="horizonSvg" viewBox="0 0 340 150" style="width:100%; height:auto; background:linear-gradient(180deg, #090d16 0%, #1e1b4b 75%, #7c2d12 100%); border-radius:8px; border:1px solid #334155;">
-            <line x1="0" y1="122" x2="340" y2="122" stroke="#94a3b8" stroke-width="1.5" />
-            <text x="10" y="138" fill="#94a3b8" font-size="10" id="svgLeftLbl">SUID (Links)</text>
-            <text x="330" y="138" fill="#94a3b8" font-size="10" text-anchor="end" id="svgRightLbl">NOORD (Regs)</text>
-            <circle cx="170" cy="122" r="11" fill="#f59e0b" opacity="0.9" />
-            <text x="170" y="143" fill="#fbbf24" font-size="10" font-weight="bold" text-anchor="middle">SON</text>
-            <line id="svgGuideX" x1="170" y1="122" x2="200" y2="122" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="3,2" />
-            <line id="svgGuideY" x1="200" y1="122" x2="200" y2="90" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="3,2" />
+        <svg id="horizonSvg" viewBox="0 0 340 160" style="width:100%; height:auto; background:linear-gradient(180deg, #090d16 0%, #1e1b4b 75%, #7c2d12 100%); border-radius:8px; border:1px solid #334155;">
+            <text id="svgTimesHdr" x="170" y="18" fill="#fef08a" font-size="10.5" font-weight="bold" text-anchor="middle">Sonsak: --:-- | Lag Time: --</text>
+            <line x1="0" y1="125" x2="340" y2="125" stroke="#94a3b8" stroke-width="1.5" />
+            <text x="10" y="142" fill="#94a3b8" font-size="10" id="svgLeftLbl">SUID (Links)</text>
+            <text x="330" y="142" fill="#94a3b8" font-size="10" text-anchor="end" id="svgRightLbl">NOORD (Regs)</text>
+            <circle cx="170" cy="125" r="11" fill="#f59e0b" opacity="0.95" />
+            <text x="170" y="148" fill="#fbbf24" font-size="10" font-weight="bold" text-anchor="middle">SON</text>
+            <line id="svgGuideX" x1="170" y1="125" x2="200" y2="125" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="3,2" />
+            <line id="svgGuideY" x1="200" y1="125" x2="200" y2="90" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="3,2" />
+            <text id="svgTextX" x="185" y="119" fill="#38bdf8" font-size="9" font-weight="bold" text-anchor="middle">--</text>
+            <text id="svgTextY" x="208" y="106" fill="#7dd3fc" font-size="9" font-weight="bold">--</text>
             <g id="svgMoonGroup" transform="translate(200, 90)">
                 <circle cx="0" cy="0" r="7" fill="#fef08a" />
                 <circle id="svgMoonShadow" cx="-2.8" cy="-1" r="6.2" fill="#171738" />
             </g>
         </svg>
         <div style="font-size:0.9rem; color:#f8fafc; margin-top:10px; line-height:1.4;" id="crescentHandGuide">--</div>
-        <button class="primary" onclick="toggleRiseSetMode()" style="margin-top:10px;">
-            🔄 Wissel Ondergang / Opkoms
-        </button>
     </div>
 
 <script>
@@ -1068,53 +1068,102 @@
         const moonCompass = compassNames[Math.round(moonAz / 45) % 8];
 
         const visualBox = document.getElementById('crescentVisualBox');
-        const isDarkMoonTransition = (selectedDay >= 29 || selectedDay <= 2);
-
+                // Dateer Kaart 1 se rigting-teks onderaan op
         if (altDegrees <= 0) {
             document.getElementById('moonRelPos').innerText = "Onder horison by son-tyd";
-            if (visualBox) {
-                if (isDarkMoonTransition) {
-                    visualBox.style.display = "block";
-                    document.getElementById('crescentVisualTitle').innerText = `🌑 Dag ${selectedDay} — Donkermaan / Onder Horison`;
-                    document.getElementById('crescentHandGuide').innerText = 
-                        riseSetMode === 'set' ? "Maan is onder die westelike horison by sononder. Wissel na 'Opkoms' om die oggendmaan te sien (Dag 29-30)." : "Maan het nog nie opgekom voor sonop nie.";
-                } else {
-                    visualBox.style.display = "none";
-                }
-            }
         } else {
             const side = azDiff >= 0 ? "Regs" : "Links";
             const sideHands = degreesToHands(Math.abs(azDiff));
             document.getElementById('moonRelPos').innerText = `${sideHands} ${side} (${moonCompass})`;
+        }
 
-            if (visualBox) {
-                if (isDarkMoonTransition) {
-                    visualBox.style.display = "block";
-                    document.getElementById('crescentVisualTitle').innerText = `🌙 Dag ${selectedDay} Horison-gids (${riseSetMode === 'set' ? 'Wes - Sononder' : 'Oos - Sonop'})`;
-                    document.getElementById('svgLeftLbl').innerText = riseSetMode === 'set' ? "SUID (Links)" : "NOORD (Links)";
-                    document.getElementById('svgRightLbl').innerText = riseSetMode === 'set' ? "NOORD (Regs)" : "SUID (Regs)";
+        // Vaste Sonsak-kiekie berekening vir die opspringvenster (Dag 29, 30, 1 & 2)
+        const visualBox = document.getElementById('crescentVisualBox');
+        const isDarkMoonTransition = (selectedDay >= 29 || selectedDay <= 2);
 
-                    const clampedAz = Math.max(-28, Math.min(28, azDiff));
-                    const clampedAlt = Math.max(2, Math.min(20, altDegrees));
-                    const moonX = 170 + (clampedAz * 5.0);
-                    const moonY = 122 - (clampedAlt * 4.8);
+        if (visualBox) {
+            if (isDarkMoonTransition) {
+                visualBox.style.display = "block";
+                const snapSun = getSunTimesForDate(targetEveDate, loc).sunset;
+                const snapMoon = getMoonTimesForDate(targetEveDate, loc);
+                const snapLagMins = Math.round((snapMoon.moonset - snapSun) / 60000);
+                
+                const snapSunStr = `${pad(snapSun.getHours())}:${pad(snapSun.getMinutes())}`;
+                const snapMoonStr = `${pad(snapMoon.moonset.getHours())}:${pad(snapMoon.moonset.getMinutes())}`;
+                const lagLabel = snapLagMins >= 0 ? `+${snapLagMins} min ná son` : `${snapLagMins} min (vóór son)`;
 
-                    document.getElementById('svgGuideX').setAttribute('x2', moonX);
-                    document.getElementById('svgGuideY').setAttribute('x1', moonX);
-                    document.getElementById('svgGuideY').setAttribute('x2', moonX);
-                    document.getElementById('svgGuideY').setAttribute('y2', moonY);
-                    document.getElementById('svgMoonGroup').setAttribute('transform', `translate(${moonX}, ${moonY})`);
-                    
-                    const shadowOffset = (riseSetMode === 'set') ? (loc === 'jerusalem' ? -2.8 : 2.8) : (loc === 'jerusalem' ? 2.8 : -2.8);
-                    document.getElementById('svgMoonShadow').setAttribute('cx', shadowOffset);
+                document.getElementById('crescentVisualTitle').innerText = `🌙 Dag ${selectedDay} — Sonsak Kiekie (${loc === 'jerusalem' ? 'Jerusalem' : 'Hondeklipbaai'})`;
+                document.getElementById('svgTimesHdr').textContent = `Sonsak: ${snapSunStr}  |  Maansak: ${snapMoonStr} (${lagLabel})`;
+                document.getElementById('svgLeftLbl').textContent = "SUID (Links)";
+                document.getElementById('svgRightLbl').textContent = "NOORD (Regs)";
 
+                // Bereken hoogte & sywaartse posisie spesifiek by daardie aand se sonsak
+                const snapElong = (snapMoon.age / SYNODIC_MONTH) * 360;
+                const snapHaRad = (90 - snapElong) * (Math.PI / 180);
+                const snapNode = ((snapSun.getTime() - ANCHOR_DARK_MOON_UTC) / (1000 * 60 * 60 * 24) / 27.2122) * 2 * Math.PI;
+                const snapDecl = (Math.sin(snapNode) * 23.5) * (Math.PI / 180);
+                const snapSinAlt = Math.sin(latRad) * Math.sin(snapDecl) + Math.cos(latRad) * Math.cos(snapDecl) * Math.cos(snapHaRad);
+                const snapAltDeg = Math.asin(Math.max(-1, Math.min(1, snapSinAlt))) * (180 / Math.PI);
+
+                const snapSunDecl = (-23.44 * Math.cos((2 * Math.PI / 365) * (Math.floor((snapSun - new Date(snapSun.getFullYear(), 0, 0)) / 86400000) + 10))) * (Math.PI / 180);
+                const snapAzDiff = ((getAzimuthDeg(snapDecl, snapHaRad) - getAzimuthDeg(snapSunDecl, Math.PI / 2) + 540) % 360) - 180;
+
+                const moonGroup = document.getElementById('svgMoonGroup');
+                const guideX = document.getElementById('svgGuideX');
+                const guideY = document.getElementById('svgGuideY');
+                const textX = document.getElementById('svgTextX');
+                const textY = document.getElementById('svgTextY');
+
+                const side = snapAzDiff >= 0 ? "Regs" : "Links";
+                const sideHands = degreesToHands(Math.abs(snapAzDiff));
+                const clampedAz = Math.max(-26, Math.min(26, snapAzDiff));
+                const moonX = 170 + (clampedAz * 5.0);
+
+                if (snapLagMins <= 0 || snapAltDeg <= 0) {
+                    // Maan het reeds gesak vóór sononder -> wys hom onder die horisonlyn!
+                    const moonY = 142;
+                    moonGroup.style.display = "block";
+                    guideX.style.display = "none";
+                    guideY.style.display = "none";
+                    textX.style.display = "none";
+                    textY.style.display = "none";
+                    moonGroup.setAttribute('transform', `translate(${moonX}, ${moonY})`);
                     document.getElementById('crescentHandGuide').innerText = 
-                        `Kyk ${sideHands} ${side} van die son, en ${degreesToHands(altDegrees)} op bo die horison.`;
+                        `By sonsak (${snapSunStr}) het die maan reeds ${Math.abs(snapLagMins)} min vroeër gesak (onder die horison).`;
                 } else {
-                    visualBox.style.display = "none";
+                    // Maan is sigbaar bo die westelike horison ná sononder!
+                    const clampedAlt = Math.max(3, Math.min(20, snapAltDeg));
+                    const moonY = 125 - (clampedAlt * 4.8);
+                    const altHands = degreesToHands(snapAltDeg);
+
+                    moonGroup.style.display = "block";
+                    guideX.style.display = "block";
+                    guideY.style.display = "block";
+                    textX.style.display = "block";
+                    textY.style.display = "block";
+
+                    guideX.setAttribute('x2', moonX);
+                    guideY.setAttribute('x1', moonX);
+                    guideY.setAttribute('x2', moonX);
+                    guideY.setAttribute('y2', moonY);
+                    moonGroup.setAttribute('transform', `translate(${moonX}, ${moonY})`);
+
+                    textX.setAttribute('x', (170 + moonX) / 2);
+                    textX.textContent = sideHands;
+                    textY.setAttribute('x', snapAzDiff >= 0 ? moonX + 6 : moonX - 6);
+                    textY.setAttribute('text-anchor', snapAzDiff >= 0 ? "start" : "end");
+                    textY.setAttribute('y', (125 + moonY) / 2);
+                    textY.textContent = altHands;
+
+                    document.getElementById('svgMoonShadow').setAttribute('cx', loc === 'jerusalem' ? -2.8 : 2.8);
+                    document.getElementById('crescentHandGuide').innerText = 
+                        `Kyk met sonsak (${snapSunStr}) ${sideHands} ${side} van die son, en ${altHands} op bo die horison.`;
                 }
+            } else {
+                visualBox.style.display = "none";
             }
         }
+
 
         // Ouderdom & Beligting
         const phaseAngle = (age / SYNODIC_MONTH) * 2 * Math.PI;
