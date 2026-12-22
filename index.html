@@ -404,33 +404,7 @@
                 <div class="moon-info">
                     <span>Waarneming:</span>
                     <span class="badge" id="moonVisibility">Bereken...</span>
-                                    <!-- Visuele Sekelmaan Horison-skets (slegs vir Dag 1-3 van die nuwe maand) -->
-                <div id="crescentVisualBox" style="display:none; margin-top:12px; background:#090d16; border:1px solid #334155; border-radius:8px; padding:10px; text-align:center;">
-                    <div style="font-size:0.75rem; color:var(--accent); margin-bottom:6px; font-weight:bold;" id="crescentVisualTitle">
-                        🌙 Nuwemaan Horison-gids (Armlengte)
-                    </div>
-                    <svg id="horizonSvg" viewBox="0 0 300 130" style="width:100%; height:auto; background:linear-gradient(180deg, #090d16 0%, #1e1b4b 75%, #7c2d12 100%); border-radius:6px;">
-                        <!-- Horison lyn -->
-                        <line x1="0" y1="105" x2="300" y2="105" stroke="#94a3b8" stroke-width="1.5" />
-                        <text x="8" y="120" fill="#94a3b8" font-size="9" id="svgLeftLbl">LINKS</text>
-                        <text x="292" y="120" fill="#94a3b8" font-size="9" text-anchor="end" id="svgRightLbl">REGS</text>
-                        
-                        <!-- Son op die horison (middel x=150, y=105) -->
-                        <circle cx="150" cy="105" r="10" fill="#f59e0b" opacity="0.9" />
-                        <text x="150" y="122" fill="#fbbf24" font-size="9" text-anchor="middle">SON</text>
-
-                        <!-- Stippellyne vir afstand -->
-                        <line id="svgGuideX" x1="150" y1="105" x2="180" y2="105" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3,2" />
-                        <line id="svgGuideY" x1="180" y1="105" x2="180" y2="75" stroke="#38bdf8" stroke-width="1" stroke-dasharray="3,2" />
-
-                        <!-- Die Sekelmaan -->
-                        <g id="svgMoonGroup" transform="translate(180, 75)">
-                            <circle cx="0" cy="0" r="6" fill="#fef08a" />
-                            <circle id="svgMoonShadow" cx="-2.5" cy="-1" r="5.5" fill="#171738" />
-                        </g>
-                    </svg>
-                    <div style="font-size:0.75rem; color:#cbd5e1; margin-top:5px;" id="crescentHandGuide">--</div>
-                </div>
+               
 
                 </div>
 
@@ -498,6 +472,34 @@
     </div>
 
 </div>
+    <!-- GROOT MIDDEL-OPSPRINGVENSTER VIR NUWEMAAN HORISON-GIDS -->
+    <div id="crescentVisualBox" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); z-index:9999; width:92%; max-width:460px; background:#0f172a; border:2px solid var(--accent); border-radius:14px; padding:18px; box-shadow:0 20px 50px rgba(0,0,0,0.85); text-align:center;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span style="font-size:1rem; color:var(--accent); font-weight:bold;" id="crescentVisualTitle">
+                🌙 Nuwemaan Horison-gids
+            </span>
+            <button onclick="document.getElementById('crescentVisualBox').style.display='none'" style="width:auto; margin:0; padding:4px 10px; background:#dc2626; color:white; border:none; font-weight:bold;">
+                ✕ Maak Toe
+            </button>
+        </div>
+        <svg id="horizonSvg" viewBox="0 0 340 150" style="width:100%; height:auto; background:linear-gradient(180deg, #090d16 0%, #1e1b4b 75%, #7c2d12 100%); border-radius:8px; border:1px solid #334155;">
+            <line x1="0" y1="122" x2="340" y2="122" stroke="#94a3b8" stroke-width="1.5" />
+            <text x="10" y="138" fill="#94a3b8" font-size="10" id="svgLeftLbl">SUID (Links)</text>
+            <text x="330" y="138" fill="#94a3b8" font-size="10" text-anchor="end" id="svgRightLbl">NOORD (Regs)</text>
+            <circle cx="170" cy="122" r="11" fill="#f59e0b" opacity="0.9" />
+            <text x="170" y="143" fill="#fbbf24" font-size="10" font-weight="bold" text-anchor="middle">SON</text>
+            <line id="svgGuideX" x1="170" y1="122" x2="200" y2="122" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="3,2" />
+            <line id="svgGuideY" x1="200" y1="122" x2="200" y2="90" stroke="#38bdf8" stroke-width="1.2" stroke-dasharray="3,2" />
+            <g id="svgMoonGroup" transform="translate(200, 90)">
+                <circle cx="0" cy="0" r="7" fill="#fef08a" />
+                <circle id="svgMoonShadow" cx="-2.8" cy="-1" r="6.2" fill="#171738" />
+            </g>
+        </svg>
+        <div style="font-size:0.9rem; color:#f8fafc; margin-top:10px; line-height:1.4;" id="crescentHandGuide">--</div>
+        <button class="primary" onclick="toggleRiseSetMode()" style="margin-top:10px;">
+            🔄 Wissel Ondergang / Opkoms
+        </button>
+    </div>
 
 <script>
     const biblicalEvents = {
@@ -1094,8 +1096,8 @@
 
                     const clampedAz = Math.max(-28, Math.min(28, azDiff));
                     const clampedAlt = Math.max(2, Math.min(20, altDegrees));
-                    const moonX = 150 + (clampedAz * 4.5);
-                    const moonY = 105 - (clampedAlt * 4.5);
+                    const moonX = 170 + (clampedAz * 5.0);
+                    const moonY = 122 - (clampedAlt * 4.8);
 
                     document.getElementById('svgGuideX').setAttribute('x2', moonX);
                     document.getElementById('svgGuideY').setAttribute('x1', moonX);
