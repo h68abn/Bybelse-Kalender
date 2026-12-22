@@ -893,19 +893,22 @@
         };
     }
 
-    // Bereken Maan-ondergang en Maan-opkoms vir enige datum
+       // Bereken Maan-ondergang en Maan-opkoms vir enige datum (ook negatiewe lag time op Dag 29-30!)
     function getMoonTimesForDate(dateObj, loc) {
         const sun = getSunTimesForDate(dateObj, loc);
         const daysSinceAnchor = (sun.sunset.getTime() - ANCHOR_DARK_MOON_UTC) / (1000 * 60 * 60 * 24);
         let age = daysSinceAnchor % SYNODIC_MONTH;
         if (age < 0) age += SYNODIC_MONTH;
 
-        const lagMinutes = Math.round((age - 0.15) * 48.8);
+        // As maan ouer as halfpad deur siklus is (Dag 16-30), sak hy VOOR sononder (negatiewe lag time)
+        const signedAge = age > 15.5 ? (age - SYNODIC_MONTH) : age;
+        const lagMinutes = Math.round((signedAge - 0.15) * 48.8);
         const moonset = new Date(sun.sunset.getTime() + lagMinutes * 60000);
         const moonrise = new Date(moonset.getTime() - (12.42 * 3600000));
 
         return { moonrise, moonset, age, lagMinutes };
     }
+
 
     // Vertaal grade bo horison na Vuiste (10°) en Vingers (1.5°) op armlengte
     function degreesToHands(deg) {
