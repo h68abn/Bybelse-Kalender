@@ -1085,28 +1085,31 @@
         const isDarkMoonTransition = (selectedDay >= 29 || selectedDay <= 2);
 
         if (visualBox) {
-            if (isDarkMoonTransition) {
+                        if (isDarkMoonTransition) {
                 visualBox.style.display = "block";
                 const snapSun = getSunTimesForDate(targetEveDate, loc).sunset;
                 const snapMoon = getMoonTimesForDate(targetEveDate, loc);
-                const snapLagMins = Math.round((snapMoon.moonset - snapSun) / 60000);
                 
-                const snapSunStr = `${pad(snapSun.getHours())}:${pad(snapSun.getMinutes())}`;
-                const snapMoonStr = `${pad(snapMoon.moonset.getHours())}:${pad(snapMoon.moonset.getMinutes())}`;
-                const lagLabel = snapLagMins >= 0 ? `+${snapLagMins} min ná son` : `${snapLagMins} min (vóór son)`;
-
-                document.getElementById('crescentVisualTitle').innerText = `🌙 Dag ${selectedDay} — Sonsak Kiekie (${loc === 'jerusalem' ? 'Jerusalem' : 'Hondeklipbaai'})`;
-                document.getElementById('svgTimesHdr').textContent = `Sonsak: ${snapSunStr}  |  Maansak: ${snapMoonStr} (${lagLabel})`;
-                document.getElementById('svgLeftLbl').textContent = "SUID (Links)";
-                document.getElementById('svgRightLbl').textContent = "NOORD (Regs)";
-
-                // Bereken hoogte & sywaartse posisie spesifiek by daardie aand se sonsak
+                // Bereken ware sferiese hoogtehoek & sywaartse rigting by daardie aand se sonsak
                 const snapElong = (snapMoon.age / SYNODIC_MONTH) * 360;
                 const snapHaRad = (90 - snapElong) * (Math.PI / 180);
                 const snapNode = ((snapSun.getTime() - ANCHOR_DARK_MOON_UTC) / (1000 * 60 * 60 * 24) / 27.2122) * 2 * Math.PI;
                 const snapDecl = (Math.sin(snapNode) * 23.5) * (Math.PI / 180);
                 const snapSinAlt = Math.sin(latRad) * Math.sin(snapDecl) + Math.cos(latRad) * Math.cos(snapDecl) * Math.cos(snapHaRad);
                 const snapAltDeg = Math.asin(Math.max(-1, Math.min(1, snapSinAlt))) * (180 / Math.PI);
+
+                // Bereken lag time direk uit die werklike hoogtehoek (~4.6 min per graad)
+                const snapLagMins = Math.round(snapAltDeg * 4.6);
+                const snapMoonSet = new Date(snapSun.getTime() + snapLagMins * 60000);
+                
+                const snapSunStr = `${pad(snapSun.getHours())}:${pad(snapSun.getMinutes())}`;
+                const snapMoonStr = `${pad(snapMoonSet.getHours())}:${pad(snapMoonSet.getMinutes())}`;
+                const lagLabel = snapLagMins > 0 ? `+${snapLagMins} min ná son` : `${Math.abs(snapLagMins)} min vóór son`;
+
+                document.getElementById('crescentVisualTitle').innerText = `🌙 Dag ${selectedDay} — Sonsak Kiekie (${loc === 'jerusalem' ? 'Jerusalem' : 'Hondeklipbaai'})`;
+                document.getElementById('svgTimesHdr').textContent = `Sonsak: ${snapSunStr}  |  Maansak: ${snapMoonStr} (${lagLabel})`;
+                document.getElementById('svgLeftLbl').textContent = "SUID (Links)";
+                document.getElementById('svgRightLbl').textContent = "NOORD (Regs)";
 
                 const snapSunDecl = (-23.44 * Math.cos((2 * Math.PI / 365) * (Math.floor((snapSun - new Date(snapSun.getFullYear(), 0, 0)) / 86400000) + 10))) * (Math.PI / 180);
                 const snapAzDiff = ((getAzimuthDeg(snapDecl, snapHaRad) - getAzimuthDeg(snapSunDecl, Math.PI / 2) + 540) % 360) - 180;
@@ -1122,8 +1125,8 @@
                 const clampedAz = Math.max(-26, Math.min(26, snapAzDiff));
                 const moonX = 170 + (clampedAz * 5.0);
 
-                if (snapLagMins <= 0 || snapAltDeg <= 0) {
-                    // Maan het reeds gesak vóór sononder -> wys hom onder die horisonlyn!
+                if (snapLagMins <= 0) {
+                    // Maan het reeds gesak vóór sononder -> onder die horisonlyn
                     const moonY = 142;
                     moonGroup.style.display = "block";
                     guideX.style.display = "none";
@@ -1162,10 +1165,8 @@
                     document.getElementById('crescentHandGuide').innerText = 
                         `Kyk met sonsak (${snapSunStr}) ${sideHands} ${side} van die son, en ${altHands} op bo die horison.`;
                 }
-            } else {
-                visualBox.style.display = "none";
             }
-        }
+
 
 
         // Ouderdom & Beligting
