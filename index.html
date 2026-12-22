@@ -986,7 +986,7 @@
         }
     }
 
-    // Uitgebreide Maan- & Son-data vir gekose dag op kalender
+        // Uitgebreide Maan- & Son-data vir gekose dag op kalender
     function updateMoonData() {
         const loc = document.getElementById('locationSelect').value;
         const parts = startDateStr.split('-').map(Number);
@@ -1034,38 +1034,64 @@
             document.getElementById('moonLagTime').innerText = riseSetMode === 'set' ? `Reeds gesak voor sononder` : `Kom eers ná sonop op`;
         }
 
-        let altDegrees = 0;
-        if (diffMins > 0 && diffMins < 650) {
-            const latFactor = loc === 'jerusalem' ? 0.85 : 0.88;
-            altDegrees = (diffMins / 4.2) * latFactor;
-            if (altDegrees > 85) altDegrees = 85;
-        }
+        // Regte Sferiese Hoogte (Altitude) & Kompasrigting (Azimut)
+        const latRad = (loc === 'jerusalem' ? 31.7683 : -30.3167) * (Math.PI / 180);
+        const daysSinceAnchor = (refSunTime.getTime() - ANCHOR_DARK_MOON_UTC) / (1000 * 60 * 60 * 24);
+        
+        const sunHourAngleDeg = riseSetMode === 'set' ? 90 : -90;
+        const moonElongationDeg = (age / SYNODIC_MONTH) * 360;
+        const moonHourAngleRad = (sunHourAngleDeg - moonElongationDeg) * (Math.PI / 180);
+
+        const lunarNodeAngle = (daysSinceAnchor / 27.2122) * 2 * Math.PI;
+        const moonDeclRad = (Math.sin(lunarNodeAngle) * 23.5) * (Math.PI / 180);
+
+        const sinAlt = Math.sin(latRad) * Math.sin(moonDeclRad) + 
+                       Math.cos(latRad) * Math.cos(moonDeclRad) * Math.cos(moonHourAngleRad);
+        const altDegrees = Math.max(0, Math.asin(Math.max(-1, Math.min(1, sinAlt))) * (180 / Math.PI));
+
         document.getElementById('moonAltitude').innerText = degreesToHands(altDegrees);
 
-        const daysSinceAnchor = (refSunTime.getTime() - ANCHOR_DARK_MOON_UTC) / (1000 * 60 * 60 * 24);
-        const lunarNodeAngle = ((daysSinceAnchor / 27.2122) * 2 * Math.PI);
-        const relDegrees = (Math.sin(lunarNodeAngle) * 5.2 + ((age % 15) * 0.35)).toFixed(1);
-        const absDeg = Math.abs(relDegrees);
+        const getAzimuthDeg = (declR, haR) => {
+            const y = Math.sin(haR);
+            const x = Math.cos(haR) * Math.sin(latRad) - Math.tan(declR) * Math.cos(latRad);
+            return (Math.atan2(y, x) * (180 / Math.PI) + 180 + 360) % 360;
+        };
 
-               const visualBox = document.getElementById('crescentVisualBox');
+        const sunDeclRad = (-23.44 * Math.cos((2 * Math.PI / 365) * (Math.floor((refSunTime - new Date(refSunTime.getFullYear(), 0, 0)) / 86400000) + 10))) * (Math.PI / 180);
+        const sunAz = getAzimuthDeg(sunDeclRad, sunHourAngleDeg * (Math.PI / 180));
+        const moonAz = getAzimuthDeg(moonDeclRad, moonHourAngleRad);
+
+        let azDiff = ((moonAz - sunAz + 540) % 360) - 180;
+        const compassNames = ["N", "NO", "O", "SO", "S", "SW", "W", "NW"];
+        const moonCompass = compassNames[Math.round(moonAz / 45) % 8];
+
+        const visualBox = document.getElementById('crescentVisualBox');
+        const isDarkMoonTransition = (selectedDay >= 29 || selectedDay <= 2);
 
         if (altDegrees <= 0) {
             document.getElementById('moonRelPos').innerText = "Onder horison by son-tyd";
-            if (visualBox) visualBox.style.display = "none";
+            if (visualBox) {
+                if (isDarkMoonTransition) {
+                    visualBox.style.display = "block";
+                    document.getElementById('crescentVisualTitle').innerText = `🌑 Dag ${selectedDay} — Donkermaan / Onder Horison`;
+                    document.getElementById('crescentHandGuide').innerText = 
+                        riseSetMode === 'set' ? "Maan is onder die westelike horison by sononder. Wissel na 'Opkoms' om die oggendmaan te sien (Dag 29-30)." : "Maan het nog nie opgekom voor sonop nie.";
+                } else {
+                    visualBox.style.display = "none";
+                }
+            }
         } else {
             const side = azDiff >= 0 ? "Regs" : "Links";
             const sideHands = degreesToHands(Math.abs(azDiff));
             document.getElementById('moonRelPos').innerText = `${sideHands} ${side} (${moonCompass})`;
 
-            // Wys die grafiese horison-gids slegs vir die eerste 3 dae van die nuwe maand
             if (visualBox) {
-                if (selectedDay >= 1 && selectedDay <= 3 && age <= 4.5) {
+                if (isDarkMoonTransition) {
                     visualBox.style.display = "block";
                     document.getElementById('crescentVisualTitle').innerText = `🌙 Dag ${selectedDay} Horison-gids (${riseSetMode === 'set' ? 'Wes - Sononder' : 'Oos - Sonop'})`;
                     document.getElementById('svgLeftLbl').innerText = riseSetMode === 'set' ? "SUID (Links)" : "NOORD (Links)";
                     document.getElementById('svgRightLbl').innerText = riseSetMode === 'set' ? "NOORD (Regs)" : "SUID (Regs)";
 
-                    // Skaal: 1° = 4.5 pixels op die SVG (begrens sodat dit mooi binne die boksie bly)
                     const clampedAz = Math.max(-28, Math.min(28, azDiff));
                     const clampedAlt = Math.max(2, Math.min(20, altDegrees));
                     const moonX = 150 + (clampedAz * 4.5);
@@ -1077,7 +1103,6 @@
                     document.getElementById('svgGuideY').setAttribute('y2', moonY);
                     document.getElementById('svgMoonGroup').setAttribute('transform', `translate(${moonX}, ${moonY})`);
                     
-                    // Draai sekelmaan-skaduwee volgens halfrond en aand/oggend
                     const shadowOffset = (riseSetMode === 'set') ? (loc === 'jerusalem' ? -2.8 : 2.8) : (loc === 'jerusalem' ? 2.8 : -2.8);
                     document.getElementById('svgMoonShadow').setAttribute('cx', shadowOffset);
 
@@ -1089,7 +1114,7 @@
             }
         }
 
-
+        // Ouderdom & Beligting
         const phaseAngle = (age / SYNODIC_MONTH) * 2 * Math.PI;
         const illum = ((1 - Math.cos(phaseAngle)) / 2) * 100;
         document.getElementById('moonAgeIllum').innerText = `${age.toFixed(1)}d (${illum.toFixed(1)}%)`;
@@ -1142,7 +1167,7 @@
         saveAndUpdate();
     }
 
-        function startCycleOnSelectedDay() {
+    function startCycleOnSelectedDay() {
         const val = document.getElementById('cyclePreset').value;
         if (val === 'none') {
             document.getElementById('cyclePreset').value = '40';
@@ -1167,6 +1192,7 @@
             currentMonth,
             monthDays,
             startDateStr,
+            riseSetMode,
             location: document.getElementById('locationSelect').value,
             cyclePreset: document.getElementById('cyclePreset').value,
             cycleLength,
@@ -1233,26 +1259,7 @@
         }
     }
 
-    
-    // Bereken die presiese Omer-begindatum (1ste dag van die week ná die eerste Shabbat ná OB)
-    function getOmerStartAbsoluteDay() {
-        const currentParts = startDateStr.split('-').map(Number);
-        const currentDay1Main = new Date(currentParts[0], currentParts[1] - 1, currentParts[2] + 1);
-        
-        const approxDaysOffset = (currentMonth - 1) * 30;
-        const month1Day1Weekday = (((currentDay1Main.getDay() - approxDaysOffset) % 7) + 7) % 7;
-        const day21Weekday = (month1Day1Weekday + 20) % 7;
-        
-        let daysToShabbat = (6 - day21Weekday + 7) % 7;
-        if (daysToShabbat === 0) daysToShabbat = 7;
-
-        const shabbatAfterOB = 21 + daysToShabbat;
-        const omerDay1 = shabbatAfterOB + 1;
-        return { shabbatAfterOB, omerDay1 };
-    }
-
-        // Outomatiese Bybelse siklusse met individuele skakelaars (almal tel van 1 tot einde)
-        // Die Rusdae (Shabbaton van Levitikus 23) + Geloftedag (9-29)
+    // Die Rusdae (Shabbaton van Levitikus 23) + Geloftedag (9-29)
     function isHighShabbat(m, d) {
         const highShabbats = [
             "1-15", // 1ste Dag van Chag HaMatzot (Ongesuurde Brode)
@@ -1400,7 +1407,7 @@
             const key = `${currentMonth}-${d}`;
             const dayEvents = biblicalEvents[key];
             const hasEvent = dayEvents !== undefined;
-            const isCrescentWindow = (d >= 1 && d <= 3);
+            const isCrescentWindow = (d >= 29 || d <= 2);
 
             // Haal 'n kort titel uit vir op die kalenderblokkie self
             let shortTitleHtml = "";
