@@ -1543,6 +1543,59 @@ else { visualBox.style.display = "none"; } }
             grid.appendChild(cell);
         }
     }
+    function useMyGPS() {
+        if (!navigator.geolocation) {
+            alert("Jou blaaier ondersteun nie GPS-ligging nie.");
+            return;
+        }
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                customLat = pos.coords.latitude;
+                customLon = pos.coords.longitude;
+                const opt = document.getElementById('gpsOption');
+                opt.style.display = 'block';
+                opt.text = `My GPS (${customLat.toFixed(2)}°, ${customLon.toFixed(2)}°)`;
+                document.getElementById('locationSelect').value = 'gps';
+                saveAndUpdate();
+            },
+            () => alert("Kon nie GPS-ligging kry nie. Maak seker ligging-toestemming is aan.")
+        );
+    }
+
+    function saveDayNote() {
+        const key = `${currentMonth}-${selectedDay}`;
+        const val = document.getElementById('dayNoteInput').value.trim();
+        if (val) userNotes[key] = val;
+        else delete userNotes[key];
+        localStorage.setItem('bibCalNotesV1', JSON.stringify(userNotes));
+        document.getElementById('noteSavedStatus').innerText = "✓ Gestoor";
+        setTimeout(() => { document.getElementById('noteSavedStatus').innerText = ""; }, 1500);
+        renderCalendar();
+        showScripture();
+    }
+
+    function loadDayNote() {
+        const key = `${currentMonth}-${selectedDay}`;
+        const box = document.getElementById('dayNoteInput');
+        if (box) box.value = userNotes[key] || "";
+    }
+
+    function exportNotes() {
+        let txt = "MY BYBELSE KALENDER NOTAS\n=========================\n\n";
+        const entries = Object.entries(userNotes);
+        if (entries.length === 0) {
+            alert("Jy het nog geen notas gestoor om af te laai nie.");
+            return;
+        }
+        for (const [k, v] of entries) {
+            txt += `Maand ${k.replace('-', ', Dag ')}:\n${v}\n\n`;
+        }
+        const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "Bybelse-Kalender-Notas.txt";
+        a.click();
+    }
 
     function showScripture() {
         const key = `${currentMonth}-${selectedDay}`;
