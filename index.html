@@ -1484,6 +1484,7 @@ else { visualBox.style.display = "none"; } }
             const dayEvents = biblicalEvents[key];
             const hasEvent = dayEvents !== undefined;
             const isCrescentWindow = (d >= 29 || d <= 2);
+            const hasNote = userNotes[key] !== undefined;
 
             // Haal 'n kort titel uit vir op die kalenderblokkie self
             let shortTitleHtml = "";
@@ -1523,7 +1524,8 @@ else { visualBox.style.display = "none"; } }
                 <div>
                     <span class="bib-num">${d}</span>
                     ${d === todayInfo.bibDay ? '<span class="today-tag">VANDAG</span>' : ''}
-                                        ${isCrescentWindow ? '<span title="Nuwemaan waarnemingsvenster (klik vir horison-gids)" style="font-size:0.85rem; margin-left:3px;">🌙</span>' : ''}
+                    ${isCrescentWindow ? '<span title="Nuwemaan waarnemingsvenster (klik vir horison-gids)" style="font-size:0.85rem; margin-left:3px;">🌙</span>' : ''}
+                    ${hasNote ? '<span title="Persoonlike nota" style="font-size:0.8rem; margin-left:3px;">📝</span>' : ''}
 
                     ${highShab ? '<span class="high-shabbat-tag">RUS-DAG</span>' : ''}
                     ${shortTitleHtml}
@@ -1580,6 +1582,17 @@ else { visualBox.style.display = "none"; } }
         } else {
             contentEl.innerHTML = `<p style="color:var(--text-muted); margin:0;">Geen spesifieke aangetekende Bybelse gebeurtenis vir Dag ${selectedDay} van Maand ${currentMonth} in die databasis nie.</p>`;
         }
+                loadDayNote();
+        const savedNote = userNotes[key];
+        if (savedNote) {
+            const noteDiv = document.createElement('div');
+            noteDiv.className = 'scripture-item';
+            noteDiv.style.borderLeftColor = '#38bdf8';
+            noteDiv.style.background = '#0c192c';
+            noteDiv.innerHTML = `<div class="scripture-ref" style="color:#38bdf8;">📝 My Persoonlike Nota:</div><div style="white-space:pre-wrap; margin-top:4px;">${savedNote}</div>`;
+            contentEl.appendChild(noteDiv);
+        }
+
     }
 
     function renderFullList() {
