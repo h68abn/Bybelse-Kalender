@@ -355,6 +355,18 @@
         <div class="scripture-box" style="margin-bottom: 20px;">
             <h2 id="selectedDayTitle">Kies ’n dag op die kalender</h2>
             <div id="scriptureContent"></div>
+                        <!-- Persoonlike Dag-notas -->
+            <div style="margin-top:16px; border-top:1px solid #334155; padding-top:12px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <strong style="color:#38bdf8; font-size:0.95rem;">📝 My Persoonlike Nota vir hierdie Dag:</strong>
+                    <span id="noteSavedStatus" style="font-size:0.75rem; color:#4ade80;"></span>
+                </div>
+                <textarea id="dayNoteInput" rows="3" onkeyup="saveDayNote()" placeholder="Tik jou eie studie-nota, gebedsversoek of maanwaarneming hier in..." style="width:100%; background:#0f172a; color:#f8fafc; border:1px solid #334155; border-radius:8px; padding:10px; font-family:inherit; font-size:0.95rem; resize:vertical;"></textarea>
+                <div style="display:flex; gap:8px; margin-top:6px;">
+                    <button onclick="exportNotes()" style="width:auto; padding:5px 12px; font-size:0.8rem;">💾 Rugsteun Notas (.txt)</button>
+                </div>
+            </div>
+
         </div>
     </div>
 
@@ -374,11 +386,15 @@
             <!-- 1. Ligging & Maan Waarneming -->
             <div class="card">
                                <h3>1. Maan- & Son-waarneming</h3>
-                <select id="locationSelect" onchange="saveAndUpdate()">
+                                <select id="locationSelect" onchange="saveAndUpdate()">
                     <option value="local">Hondeklipbaai, Weskus (30.32° S, 17.27° E)</option>
                     <option value="jerusalem">Jerusalem, Israel (31.77° N, 35.21° E)</option>
+                    <option value="gps" id="gpsOption" style="display:none;">My GPS Ligging (--)</option>
                 </select>
-                <button class="primary" onclick="toggleRiseSetMode()" id="riseSetToggleBtn" style="margin-bottom:4px;">
+                <button onclick="useMyGPS()" style="margin-top:4px; margin-bottom:4px; background:#0369a1; border-color:#38bdf8; color:white;">
+                    📍 Gebruik my Huidige GPS-ligging
+                </button>
+            <button class="primary" onclick="toggleRiseSetMode()" id="riseSetToggleBtn" style="margin-bottom:4px;">
                     Modus: 🌅 Ondergang (Son & Maan Sak)
                 </button>
                 <div class="moon-info">
@@ -806,6 +822,10 @@
     let startDateStr = savedState ? savedState.startDateStr : "2026-12-10"; // Aand van 10 Des = Begin van 11 Des (Dag 1)
     let selectedDay = 10;
     let riseSetMode = (savedState && savedState.riseSetMode) ? savedState.riseSetMode : 'set';
+        let customLat = (savedState && savedState.customLat) ? savedState.customLat : -30.3167;
+    let customLon = (savedState && savedState.customLon) ? savedState.customLon : 17.2667;
+    let userNotes = JSON.parse(localStorage.getItem('bibCalNotesV1') || '{}');
+
 
     // Siklus-teller staat
     let cycleStartAbsDate = savedState ? savedState.cycleStartAbsDate : null; // ISO string van begindatum
@@ -832,8 +852,9 @@
 
     // Akkurate Sonopkoms & Sononder (NOAA-formule vir Hondeklipbaai & Jerusalem)
     function getSunTimesForDate(dateObj, loc) {
-        const lat = loc === 'jerusalem' ? 31.7683 : -30.3167;
-        const lon = loc === 'jerusalem' ? 35.2137 : 17.2667;
+        const lat = loc === 'jerusalem' ? 31.7683 : (loc === 'gps' ? customLat : -30.3167);
+        const lon = loc === 'jerusalem' ? 35.2137 : (loc === 'gps' ? customLon : 17.2667);
+
         
         let tzOffset = 2;
         if (loc === 'jerusalem') {
@@ -1040,7 +1061,7 @@
         }
 
         // Regte Sferiese Hoogte (Altitude) & Kompasrigting (Azimut)
-        const latRad = (loc === 'jerusalem' ? 31.7683 : -30.3167) * (Math.PI / 180);
+        const latRad = (loc === 'jerusalem' ? 31.7683 : (loc === 'gps' ? customLat : -30.3167)) * (Math.PI / 180);
         const daysSinceAnchor = (refSunTime.getTime() - ANCHOR_DARK_MOON_UTC) / (1000 * 60 * 60 * 24);
         
         const sunHourAngleDeg = riseSetMode === 'set' ? 90 : -90;
