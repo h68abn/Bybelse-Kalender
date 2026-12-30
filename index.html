@@ -1495,7 +1495,8 @@ else { visualBox.style.display = "none"; } }
 
     async function fetchSpaceWeather() {
         try {
-            const res = await fetch('https://noaa.gov');
+            const res = await fetch('https://noaa.gov' + '/products/noaa-planetary-k-index.json');
+
             const data = await res.json();
             if (data && data.length > 1) {
                 const latest = data[data.length - 1];
@@ -1773,22 +1774,7 @@ else { visualBox.style.display = "none"; } }
             existingCard.remove();
         }
     }
-        const astroToday = getPlanetaryAlignmentsForDate(cellMain);
-        let astroHtml = `<div style="font-size:0.9rem; margin-bottom:4px;">🌌 <strong>Mazzaroth (מַזָּרוֹת):</strong> Maan in <span style="color:#fef08a; font-size:1.05rem;">${astroToday.moonMaz.heb}</span> (${astroToday.moonMaz.name}) • Son in <span style="color:#fef08a; font-size:1.05rem;">${astroToday.sunMaz.heb}</span> (${astroToday.sunMaz.name})</div>`;
-        if (astroToday.alignments.length > 0) {
-            astroHtml += astroToday.alignments.map(a => `<div style="margin-top:4px; color:#c4b5fd;">${a.detail}</div>`).join('');
-        }
-        const loggedSw = swLog[key];
-        if (loggedSw) {
-            astroHtml += `<div style="margin-top:4px; color:#38bdf8;">☀️ <strong>Gelogde Ruimteweer (${loggedSw.time}):</strong> Kp ${loggedSw.kp.toFixed(1)} — ${loggedSw.desc}</div>`;
-        }
-        const astroDiv = document.createElement('div');
-        astroDiv.className = 'scripture-item';
-        astroDiv.style.borderLeftColor = '#a855f7';
-        astroDiv.style.background = '#130f26';
-        astroDiv.innerHTML = astroHtml;
-        contentEl.appendChild(astroDiv);
-
+      
     function loadDayNote() {
         const key = `${currentMonth}-${selectedDay}`;
         const box = document.getElementById('dayNoteInput');
@@ -1850,6 +1836,24 @@ else { visualBox.style.display = "none"; } }
         } else {
             contentEl.innerHTML = `<p style="color:var(--text-muted); margin:0;">Geen spesifieke aangetekende Bybelse gebeurtenis vir Dag ${selectedDay} van Maand ${currentMonth} in die databasis nie.</p>`;
         }
+                const astroParts = startDateStr.split('-').map(Number);
+        const astroToday = getPlanetaryAlignmentsForDate(new Date(astroParts[0], astroParts[1] - 1, astroParts[2] + selectedDay));
+
+        let astroHtml = `<div style="font-size:0.9rem; margin-bottom:4px;">🌌 <strong>Mazzaroth (מַזָּרוֹת):</strong> Maan in <span style="color:#fef08a; font-size:1.05rem;">${astroToday.moonMaz.heb}</span> (${astroToday.moonMaz.name}) • Son in <span style="color:#fef08a; font-size:1.05rem;">${astroToday.sunMaz.heb}</span> (${astroToday.sunMaz.name})</div>`;
+        if (astroToday.alignments.length > 0) {
+            astroHtml += astroToday.alignments.map(a => `<div style="margin-top:4px; color:#c4b5fd;">${a.detail}</div>`).join('');
+        }
+        const loggedSw = swLog[key];
+        if (loggedSw) {
+            astroHtml += `<div style="margin-top:4px; color:#38bdf8;">☀️ <strong>Gelogde Ruimteweer (${loggedSw.time}):</strong> Kp ${loggedSw.kp.toFixed(1)} — ${loggedSw.desc}</div>`;
+        }
+        const astroDiv = document.createElement('div');
+        astroDiv.className = 'scripture-item';
+        astroDiv.style.borderLeftColor = '#a855f7';
+        astroDiv.style.background = '#130f26';
+        astroDiv.innerHTML = astroHtml;
+        contentEl.appendChild(astroDiv);
+
                 loadDayNote();
         const savedNote = userNotes[key];
         if (savedNote) {
