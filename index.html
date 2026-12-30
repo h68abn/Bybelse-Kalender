@@ -1562,16 +1562,34 @@ else { visualBox.style.display = "none"; } }
         );
     }
 
-    function saveDayNote() {
+        function saveDayNote() {
         const key = `${currentMonth}-${selectedDay}`;
-        const val = document.getElementById('dayNoteInput').value.trim();
-        if (val) userNotes[key] = val;
-        else delete userNotes[key];
+        const rawVal = document.getElementById('dayNoteInput').value;
+        if (rawVal.trim()) {
+            userNotes[key] = rawVal;
+        } else {
+            delete userNotes[key];
+        }
         localStorage.setItem('bibCalNotesV1', JSON.stringify(userNotes));
         document.getElementById('noteSavedStatus').innerText = "✓ Gestoor";
         setTimeout(() => { document.getElementById('noteSavedStatus').innerText = ""; }, 1500);
         renderCalendar();
-        showScripture();
+        
+        const contentEl = document.getElementById('scriptureContent');
+        let existingCard = document.getElementById('liveNoteCard');
+        if (rawVal.trim()) {
+            if (!existingCard) {
+                existingCard = document.createElement('div');
+                existingCard.id = 'liveNoteCard';
+                existingCard.className = 'scripture-item';
+                existingCard.style.borderLeftColor = '#38bdf8';
+                existingCard.style.background = '#0c192c';
+                contentEl.appendChild(existingCard);
+            }
+            existingCard.innerHTML = `<div class="scripture-ref" style="color:#38bdf8;">📝 My Persoonlike Nota:</div><div style="white-space:pre-wrap; margin-top:4px;">${rawVal}</div>`;
+        } else if (existingCard) {
+            existingCard.remove();
+        }
     }
 
     function loadDayNote() {
@@ -1639,6 +1657,7 @@ else { visualBox.style.display = "none"; } }
         const savedNote = userNotes[key];
         if (savedNote) {
             const noteDiv = document.createElement('div');
+            noteDiv.id = 'liveNoteCard';
             noteDiv.className = 'scripture-item';
             noteDiv.style.borderLeftColor = '#38bdf8';
             noteDiv.style.background = '#0c192c';
