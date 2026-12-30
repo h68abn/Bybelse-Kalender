@@ -329,16 +329,23 @@
     <!-- KALENDER AANSIG (Bo-aan vir maklike lees) -->
     <div id="calendarView">
         <div class="card">
-            <div class="calendar-header">
+                        <div class="calendar-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
                 <div>
                     <h2 id="calendarTitle" style="margin:0; color:var(--accent); font-size:1.5rem;">--</h2>
                     <span id="gregorianRange" style="color:var(--text-muted); font-size:0.9rem;"></span>
                 </div>
-                <div class="btn-row" style="width:auto;">
-                    <button onclick="prevMonth()" style="width:auto; margin-top:0; padding:8px 14px;">◀ Vorige</button>
-                    <button onclick="nextMonth()" style="width:auto; margin-top:0; padding:8px 14px;">Volgende ▶</button>
+                <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-left:auto;">
+                    <div id="hebrewHeaderBox" dir="rtl" style="text-align:right; background:#0f172a; border:1px solid #334155; padding:6px 12px; border-radius:8px;">
+                        <div id="hebrewMonthTitle" style="font-size:1.25rem; color:#fef08a; font-weight:bold; line-height:1.2;">--</div>
+                        <div id="mazzarothTitle" style="font-size:0.85rem; color:#38bdf8; margin-top:2px;">--</div>
+                    </div>
+                    <div class="btn-row" style="width:auto;">
+                        <button onclick="prevMonth()" style="width:auto; margin-top:0; padding:8px 14px;">◀ Vorige</button>
+                        <button onclick="nextMonth()" style="width:auto; margin-top:0; padding:8px 14px;">Volgende ▶</button>
+                    </div>
                 </div>
             </div>
+
             <div class="calendar-grid">
                 <div class="day-name">1ste Dag<br><span style="font-size:0.7rem; font-weight:normal;">(Son)</span></div>
                 <div class="day-name">2de Dag<br><span style="font-size:0.7rem; font-weight:normal;">(Ma)</span></div>
@@ -364,6 +371,8 @@
                 <textarea id="dayNoteInput" rows="3" onkeyup="saveDayNote()" placeholder="Tik jou eie studie-nota, gebedsversoek of maanwaarneming hier in..." style="width:100%; background:#0f172a; color:#f8fafc; border:1px solid #334155; border-radius:8px; padding:10px; font-family:inherit; font-size:0.95rem; resize:vertical;"></textarea>
                 <div style="display:flex; gap:8px; margin-top:6px;">
                     <button onclick="exportNotes()" style="width:auto; padding:5px 12px; font-size:0.8rem;">💾 Rugsteun Notas (.txt)</button>
+                    <button onclick="stampSpaceWeatherToNote()" style="width:auto; padding:5px 12px; font-size:0.8rem; background:#1e293b; border-color:#38bdf8; color:#38bdf8;">☀️ Voeg Ruimteweer by Nota</button>
+
                 </div>
             </div>
 
@@ -382,6 +391,11 @@
     <!-- VERSTELBARE OPSIES (Nou netjies onderaan) -->
     <div style="margin-top: 10px; border-top: 1px solid var(--border); padding-top: 15px;">
         <h3 style="color: var(--text-muted); font-size: 0.95rem; margin: 0 0 12px; text-transform: uppercase; letter-spacing: 1px;">⚙️ Kalender Instellings & Siklus-opsies</h3>
+                <div id="spaceWeatherBar" style="background:#0f172a; border:1px solid #334155; border-radius:8px; padding:8px 14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:0.85rem;">
+            <span>☀️ <strong>Lewendige Ruimteweer (NOAA):</strong> <span id="swStatusText" style="color:#94a3b8;">Laai sonaktiwiteit...</span></span>
+            <span id="swKpBadge" class="badge" style="background:#334155;">Kp: --</span>
+        </div>
+
         <div class="controls">
             <!-- 1. Ligging & Maan Waarneming -->
             <div class="card">
@@ -469,6 +483,11 @@
                         <input type="checkbox" id="chkSinai" onchange="saveAndUpdate()" style="width:auto; margin:0;">
                         <span>Sinai (2x 40d)</span>
                     </label>
+                                               <label style="display:flex; align-items:center; gap:5px; cursor:pointer;">
+                        <input type="checkbox" id="chkAlignments" checked onchange="saveAndUpdate()" style="width:auto; margin:0;">
+                        <span>Planeet-belynings</span>
+                    </label>
+
                 </div>
                 <select id="cyclePreset" onchange="applyCyclePreset()">
                     <option value="none">Geen Eie Siklus</option>
@@ -1367,6 +1386,161 @@ else { visualBox.style.display = "none"; } }
     }
 
     // Outomatiese Bybelse siklusse met individuele skakelaars (almal tel van 1 tot einde)
+        // 1. Die 12 Hebreeuse Maande & Mazzaroth-sterrebeelde met Nikkud (Job 38:32)
+    const hebrewMonthData = {
+        1:  { heb: "חֹדֶשׁ הָאָבִיב", trans: "Chodesh HaAviv", mazzarothHeb: "טָלֶה", mazzarothName: "Taleh (Ram / Lam)" },
+        2:  { heb: "חֹדֶשׁ זִו", trans: "Chodesh Ziv", mazzarothHeb: "שׁוֹר", mazzarothName: "Shor (Bul / Os)" },
+        3:  { heb: "חֹדֶשׁ סִיוָן", trans: "Chodesh Sivan", mazzarothHeb: "תְּאוֹמִים", mazzarothName: "Te'omim (Tweeling)" },
+        4:  { heb: "חֹדֶשׁ תַּמּוּז", trans: "Chodesh Tammuz", mazzarothHeb: "סַרְטָן", mazzarothName: "Sartan (Kreef)" },
+        5:  { heb: "חֹדֶשׁ אָב", trans: "Chodesh Av", mazzarothHeb: "אַרְיֵה", mazzarothName: "Aryeh (Leeu)" },
+        6:  { heb: "חֹדֶשׁ אֱלוּל", trans: "Chodesh Elul", mazzarothHeb: "בְּתוּלָה", mazzarothName: "Betulah (Maagd)" },
+        7:  { heb: "חֹדֶשׁ הָאֵתָנִים", trans: "Chodesh HaEtanim", mazzarothHeb: "מוֹזְנַיִם", mazzarothName: "Moznayim (Weegskaal)" },
+        8:  { heb: "חֹדֶשׁ בּוּל", trans: "Chodesh Bul", mazzarothHeb: "עַקְרָב", mazzarothName: "Akrav (Skerpioen)" },
+        9:  { heb: "חֹדֶשׁ כִּסְלֵו", trans: "Chodesh Kislev", mazzarothHeb: "קֶשֶׁת", mazzarothName: "Keshet (Boogskutter)" },
+        10: { heb: "חֹדֶשׁ טֵבֵת", trans: "Chodesh Tevet", mazzarothHeb: "גְּדִי", mazzarothName: "Gedi (Bok)" },
+        11: { heb: "חֹדֶשׁ שְׁבָט", trans: "Chodesh Shevat", mazzarothHeb: "דְּלִי", mazzarothName: "Deli (Waterdraer)" },
+        12: { heb: "חֹדֶשׁ אֲדָר", trans: "Chodesh Adar", mazzarothHeb: "דָּגִים", mazzarothName: "Dagim (Visse)" },
+        13: { heb: "אֲדָר ב׳", trans: "Adar II (Skrikkel)", mazzarothHeb: "דָּגִים", mazzarothName: "Dagim (Visse)" }
+    };
+
+    const mazzarothBelt = [
+        { start: 0,   heb: "טָלֶה", name: "Taleh (Ram)" },
+        { start: 30,  heb: "שׁוֹר", name: "Shor (Bul)" },
+        { start: 60,  heb: "תְּאוֹמִים", name: "Te'omim (Tweeling)" },
+        { start: 90,  heb: "סַרְטָן", name: "Sartan (Kreef)" },
+        { start: 120, heb: "אַרְיֵה", name: "Aryeh (Leeu)" },
+        { start: 150, heb: "בְּתוּלָה", name: "Betulah (Maagd)" },
+        { start: 180, heb: "מוֹזְנַיִם", name: "Moznayim (Weegskaal)" },
+        { start: 210, heb: "עַקְרָב", name: "Akrav (Skerpioen)" },
+        { start: 240, heb: "קֶשֶׁת", name: "Keshet (Boogskutter)" },
+        { start: 270, heb: "גְּדִי", name: "Gedi (Bok)" },
+        { start: 300, heb: "דְּלִי", name: "Deli (Waterdraer)" },
+        { start: 330, heb: "דָּגִים", name: "Dagim (Visse)" }
+    ];
+
+    function getMazzarothForLon(deg) {
+        const norm = ((deg % 360) + 360) % 360;
+        return mazzarothBelt[Math.floor(norm / 30)];
+    }
+
+    // 2. Geometriese Planeet-belynings (0°, 60°, 90°, 120° Driehoek, 180°)
+    function getPlanetaryAlignmentsForDate(dateObj) {
+        const d = (dateObj.getTime() - Date.UTC(2000, 0, 1, 12, 0, 0)) / 86400000;
+        const norm = (deg) => ((deg % 360) + 360) % 360;
+
+        const sunLon = norm(280.460 + 0.9856474 * d + 1.915 * Math.sin((357.528 + 0.9856003 * d) * Math.PI / 180));
+        const moonLon = norm(218.316 + 13.176396 * d);
+        
+        const calcGeoLon = (L0, rate, a, e, M0) => {
+            const M = (M0 + rate * d) * Math.PI / 180;
+            const lHelio = norm(L0 + rate * d + (2 * e * 180 / Math.PI) * Math.sin(M));
+            const lRad = lHelio * Math.PI / 180;
+            const sRad = sunLon * Math.PI / 180;
+            const x = a * Math.cos(lRad) + Math.cos(sRad);
+            const y = a * Math.sin(lRad) + Math.sin(sRad);
+            return norm(Math.atan2(y, x) * 180 / Math.PI);
+        };
+
+        const bodies = [
+            { name: "Son", short: "Son", lon: sunLon },
+            { name: "Ven", short: "Ven", lon: calcGeoLon(181.98, 1.60213, 0.7233, 0.0068, 50.42) },
+            { name: "Mar", short: "Mar", lon: calcGeoLon(355.43, 0.52403, 1.5237, 0.0934, 19.37) },
+            { name: "Jup", short: "Jup", lon: calcGeoLon(34.35, 0.08309, 5.2026, 0.0485, 20.02) },
+            { name: "Sat", short: "Sat", lon: calcGeoLon(50.08, 0.03346, 9.5549, 0.0555, 317.02) }
+        ];
+
+        const aspects = [
+            { angle: 0,   sym: "☌", name: "Konjunksie (0°)", orb: 1.5 },
+            { angle: 60,  sym: "⚹", name: "Sekstiel (60°)", orb: 1.2 },
+            { angle: 90,  sym: "□", name: "Kwadratuur (90°)", orb: 1.3 },
+            { angle: 120, sym: "△", name: "Driehoek (120°)", orb: 1.5 },
+            { angle: 180, sym: "☍", name: "Opposisie (180°)", orb: 1.5 }
+        ];
+
+        let found = [];
+        let trinePairs = [];
+
+        for (let i = 0; i < bodies.length; i++) {
+            for (let j = i + 1; j < bodies.length; j++) {
+                let diff = Math.abs(bodies[i].lon - bodies[j].lon);
+                if (diff > 180) diff = 360 - diff;
+
+                for (const asp of aspects) {
+                    if (Math.abs(diff - asp.angle) <= asp.orb) {
+                        const m1 = getMazzarothForLon(bodies[i].lon);
+                        const m2 = getMazzarothForLon(bodies[j].lon);
+                        found.push({
+                            badge: `${asp.sym} ${asp.angle}°: ${bodies[i].short}-${bodies[j].short}`,
+                            detail: `${asp.sym} <strong>${asp.name}</strong> tussen <strong>${bodies[i].name}</strong> (in ${m1.heb} ${m1.name}) en <strong>${bodies[j].name}</strong> (in ${m2.heb} ${m2.name}) — hoek: ${diff.toFixed(1)}°.`
+                        });
+                        if (asp.angle === 120) trinePairs.push([bodies[i].short, bodies[j].short]);
+                    }
+                }
+            }
+        }
+
+        if (trinePairs.length >= 3) {
+            found.unshift({
+                badge: `△ GROOT DRIEHOEK (120°x3)`,
+                detail: `△ <strong>VOLMAAKTE HEMEL-DRIEHOEK (Grand Trine):</strong> Drie hemelliggame vorm vandag ’n gelyksydige 120°-driehoek regoor die Mazzaroth!`
+            });
+        }
+
+        return { alignments: found, moonMaz: getMazzarothForLon(moonLon), sunMaz: getMazzarothForLon(sunLon) };
+    }
+
+    // 3. Lewendige NOAA Ruimteweer + Outomatiese Logboek & Nota-stempel
+    let swLog = JSON.parse(localStorage.getItem('bibCalSwLogV1') || '{}');
+    let latestSwSummary = "Geen lewendige NOAA-lesing beskikbaar nie";
+
+    async function fetchSpaceWeather() {
+        try {
+            const res = await fetch('https://noaa.gov');
+            const data = await res.json();
+            if (data && data.length > 1) {
+                const latest = data[data.length - 1];
+                const kp = parseFloat(latest[1]);
+                const kpBadge = document.getElementById('swKpBadge');
+                const swText = document.getElementById('swStatusText');
+                
+                let statusDesc = "Rustige Ruimteweer";
+                if (kp >= 5) statusDesc = "Geomagnetiese Storm Aktief!";
+                else if (kp >= 4) statusDesc = "Verhoogde Sonwind";
+
+                latestSwSummary = `NOAA Ruimteweer: Kp ${kp.toFixed(1)} (${statusDesc})`;
+
+                const info = getTodayBiblicalInfo();
+                if (info.bibDay >= 1 && info.bibDay <= monthDays) {
+                    const todayKey = `${currentMonth}-${info.bibDay}`;
+                    if (!swLog[todayKey] || kp > swLog[todayKey].kp) {
+                        swLog[todayKey] = { kp: kp, desc: statusDesc, time: new Date().toLocaleTimeString('af-ZA', { hour: '2-digit', minute: '2-digit' }) };
+                        localStorage.setItem('bibCalSwLogV1', JSON.stringify(swLog));
+                    }
+                }
+
+                if (kpBadge && swText) {
+                    kpBadge.innerText = `Kp: ${kp.toFixed(1)}`;
+                    kpBadge.style.background = kp >= 5 ? "#dc2626" : (kp >= 4 ? "#ca8a04" : "#16a34a");
+                    swText.innerText = statusDesc;
+                    swText.style.color = kp >= 5 ? "#fca5a5" : (kp >= 4 ? "#fde047" : "#86efac");
+                }
+            }
+        } catch (e) {
+            const swText = document.getElementById('swStatusText');
+            if (swText) swText.innerText = "Vanlyn (Wys gestoorde logboek indien beskikbaar)";
+        }
+    }
+    fetchSpaceWeather();
+
+    function stampSpaceWeatherToNote() {
+        const box = document.getElementById('dayNoteInput');
+        if (!box) return;
+        const nowStr = new Date().toLocaleTimeString('af-ZA', { hour: '2-digit', minute: '2-digit' });
+        const stamp = `[${nowStr} — ${latestSwSummary}]`;
+        box.value = box.value ? `${box.value}\n${stamp}` : stamp;
+        saveDayNote();
+    }
+
     function getAutoBiblicalCycles(m, d) {
         const absBibDay = (m - 1) * 30 + d;
         let badges = [];
@@ -1424,6 +1598,14 @@ else { visualBox.style.display = "none"; } }
                 const s2 = absBibDay - 150;
                 badges.push(s2 === 40 ? `Sinai (2): 40/40 ✓` : `Sinai (2): ${s2}/40`);
             }
+        }
+        // 4. Geometriese Planeet-belynings
+        const showAlign = document.getElementById('chkAlignments') ? document.getElementById('chkAlignments').checked : true;
+        if (showAlign) {
+            const parts = startDateStr.split('-').map(Number);
+            const cellDate = new Date(parts[0], parts[1] - 1, parts[2] + d);
+            const astro = getPlanetaryAlignmentsForDate(cellDate);
+            astro.alignments.slice(0, 2).forEach(al => badges.push(al.badge));
         }
 
         return badges;
@@ -1591,6 +1773,21 @@ else { visualBox.style.display = "none"; } }
             existingCard.remove();
         }
     }
+        const astroToday = getPlanetaryAlignmentsForDate(cellMain);
+        let astroHtml = `<div style="font-size:0.9rem; margin-bottom:4px;">🌌 <strong>Mazzaroth (מַזָּרוֹת):</strong> Maan in <span style="color:#fef08a; font-size:1.05rem;">${astroToday.moonMaz.heb}</span> (${astroToday.moonMaz.name}) • Son in <span style="color:#fef08a; font-size:1.05rem;">${astroToday.sunMaz.heb}</span> (${astroToday.sunMaz.name})</div>`;
+        if (astroToday.alignments.length > 0) {
+            astroHtml += astroToday.alignments.map(a => `<div style="margin-top:4px; color:#c4b5fd;">${a.detail}</div>`).join('');
+        }
+        const loggedSw = swLog[key];
+        if (loggedSw) {
+            astroHtml += `<div style="margin-top:4px; color:#38bdf8;">☀️ <strong>Gelogde Ruimteweer (${loggedSw.time}):</strong> Kp ${loggedSw.kp.toFixed(1)} — ${loggedSw.desc}</div>`;
+        }
+        const astroDiv = document.createElement('div');
+        astroDiv.className = 'scripture-item';
+        astroDiv.style.borderLeftColor = '#a855f7';
+        astroDiv.style.background = '#130f26';
+        astroDiv.innerHTML = astroHtml;
+        contentEl.appendChild(astroDiv);
 
     function loadDayNote() {
         const key = `${currentMonth}-${selectedDay}`;
@@ -1705,6 +1902,10 @@ else { visualBox.style.display = "none"; } }
 
     function updateUI() {
         document.getElementById('calendarTitle').innerText = monthNames[currentMonth];
+                const hInfo = hebrewMonthData[currentMonth] || hebrewMonthData[1];
+        document.getElementById('hebrewMonthTitle').innerText = hInfo.heb;
+        document.getElementById('mazzarothTitle').innerText = `מַזָּרוֹת: ${hInfo.mazzarothHeb} (${hInfo.mazzarothName})`;
+
         document.getElementById('monthLenText').innerText = monthDays + " Dae";
         document.getElementById('avivStatus').innerText = currentMonth === 13 ? "Maand 13 (Adar II)" : "Maand " + currentMonth;
         
