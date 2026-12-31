@@ -391,10 +391,21 @@
     <!-- VERSTELBARE OPSIES (Nou netjies onderaan) -->
     <div style="margin-top: 10px; border-top: 1px solid var(--border); padding-top: 15px;">
         <h3 style="color: var(--text-muted); font-size: 0.95rem; margin: 0 0 12px; text-transform: uppercase; letter-spacing: 1px;">⚙️ Kalender Instellings & Siklus-opsies</h3>
-                        <div id="spaceWeatherBar" style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:10px 14px; margin-bottom:12px; font-size:0.85rem;">
-            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-                <div>
-                    ☀️ <strong>Ruimteweer (NOAA):</strong> <span id="swStatusText" style="color:#94a3b8;">Laai sonaktiwiteit...</span>
+                      <div id="spaceWeatherBar" style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:10px 14px; margin-bottom:12px; font-size:0.85rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+                <div style="display:flex; align-items:center; gap:10px;">
+                    <svg id="swVisualSvg" viewBox="0 0 110 44" style="width:110px; height:44px; background:#090d16; border:1px solid #1e293b; border-radius:6px; flex-shrink:0;">
+                        <circle cx="18" cy="22" r="9" fill="#f59e0b" />
+                        <circle id="swFlareGlow" cx="18" cy="22" r="12" fill="none" stroke="#38bdf8" stroke-width="1.5" stroke-dasharray="3,2" />
+                        <path id="swWavePath" d="M 32 22 Q 40 16, 48 22 T 64 22" fill="none" stroke="#4ade80" stroke-width="2" />
+                        <rect x="72" y="10" width="30" height="8" rx="2" fill="#1e293b" />
+                        <rect id="swKpFill" x="72" y="10" width="10" height="8" rx="2" fill="#16a34a" />
+                        <text id="swSvgLabel" x="87" y="31" fill="#cbd5e1" font-size="8.5" font-weight="bold" text-anchor="middle">Kp 0–9</text>
+                    </svg>
+                    <div>
+                        ☀️ <strong>Ruimteweer (NOAA):</strong><br>
+                        <span id="swStatusText" style="color:#94a3b8;">Laai sonaktiwiteit...</span>
+                    </div>
                 </div>
                 <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
                     <span id="swFlareBadge" class="badge" style="background:#334155;">Vlam: --</span>
@@ -410,7 +421,6 @@
                 <strong>• Sonvlamme (Order of Magnitude — elke klas is 10× sterker):</strong> <strong>B/C</strong> = Klein/Normaal; <strong>M-klas</strong> = 10× sterker (medium uitbarsting); <strong>X-klas</strong> = 100× sterker (groot sonuitbarsting wat radiogolwe en magnetosfeer ruk).
             </div>
         </div>
-
 
         <div class="controls">
             <!-- 1. Ligging & Maan Waarneming -->
@@ -1609,6 +1619,19 @@ else { visualBox.style.display = "none"; } }
                     flareBadge.innerText = `Vlam: ${flareClass}`;
                     flareBadge.style.background = flareClass.startsWith('X') ? "#dc2626" : (flareClass.startsWith('M') ? "#d97706" : "#0284c7");
                 }
+                                const kpFill = document.getElementById('swKpFill');
+                const wavePath = document.getElementById('swWavePath');
+                const flareGlow = document.getElementById('swFlareGlow');
+                if (kpFill && wavePath && flareGlow) {
+                    const fillWidth = Math.max(4, Math.min(30, (kp / 9) * 30));
+                    const activeColor = kp >= 5 ? "#ef4444" : (kp >= 4 ? "#facc15" : "#4ade80");
+                    kpFill.setAttribute('width', fillWidth);
+                    kpFill.setAttribute('fill', activeColor);
+                    wavePath.setAttribute('stroke', activeColor);
+                    flareGlow.setAttribute('stroke', flareClass.startsWith('X') ? "#ef4444" : (flareClass.startsWith('M') ? "#f59e0b" : "#38bdf8"));
+                    flareGlow.setAttribute('r', flareClass.startsWith('X') ? "15" : (flareClass.startsWith('M') ? "13.5" : "11.5"));
+                }
+
             }
         } catch (e) {
             const swText = document.getElementById('swStatusText');
@@ -1881,23 +1904,42 @@ else { visualBox.style.display = "none"; } }
         a.download = "Bybelse-Kalender-Notas.txt";
         a.click();
     }
-    function openAstroWheel() {
+        function openAstroWheel() {
         const astroParts = startDateStr.split('-').map(Number);
         const targetDate = new Date(astroParts[0], astroParts[1] - 1, astroParts[2] + selectedDay);
         const astro = getPlanetaryAlignmentsForDate(targetDate);
         
         const d = (targetDate.getTime() - Date.UTC(2000, 0, 1, 12, 0, 0)) / 86400000;
         const moonLon = (((218.316 + 13.176396 * d) % 360) + 360) % 360;
-        const allBodies = [...astro.bodies, { name: "Maan", short: "Maan", lon: moonLon }];
+        let allBodies = [...astro.bodies, { name: "Maan", short: "Maan", lon: moonLon }];
+
+        allBodies.sort((a, b) => a.lon - b.lon);
+        const lanes = [90, 66, 44];
+        allBodies.forEach((b, idx) => {
+            let laneIdx = 0;
+            for (let prev = 0; prev < idx; prev++) {
+                let diff = Math.abs(b.lon - allBodies[prev].lon);
+                if (diff > 180) diff = 360 - diff;
+                if (diff < 15 && allBodies[prev].laneIdx === laneIdx) {
+                    laneIdx = (laneIdx + 1) % lanes.length;
+                }
+            }
+            b.laneIdx = laneIdx;
+            b.radius = lanes[laneIdx];
+        });
 
         const svg = document.getElementById('astroWheelSvg');
-        const cx = 160, cy = 160, rOuter = 142, rInner = 112, rPlanets = 85;
+        const cx = 160, cy = 160, rOuter = 148, rInner = 110;
         let svgContent = `
             <circle cx="${cx}" cy="${cy}" r="${rOuter}" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
             <circle cx="${cx}" cy="${cy}" r="${rInner}" fill="#090d16" stroke="#334155" stroke-width="1"/>
+            <circle cx="${cx}" cy="${cy}" r="90" fill="none" stroke="#1e293b" stroke-width="0.6" stroke-dasharray="2,3"/>
+            <circle cx="${cx}" cy="${cy}" r="66" fill="none" stroke="#1e293b" stroke-width="0.6" stroke-dasharray="2,3"/>
             <circle cx="${cx}" cy="${cy}" r="14" fill="#1e293b" stroke="#475569"/>
             <text x="${cx}" y="${cy + 3}" fill="#94a3b8" font-size="8" text-anchor="middle">AARDE</text>
         `;
+
+        const afrShort = ["Ram", "Bul", "Tweeling", "Kreef", "Leeu", "Maagd", "Weegskaal", "Skerpioen", "Boogskut.", "Bok", "Waterdr.", "Visse"];
 
         mazzarothBelt.forEach((m, idx) => {
             const a1 = (idx * 30 - 90) * Math.PI / 180;
@@ -1907,8 +1949,17 @@ else { visualBox.style.display = "none"; } }
             svgContent += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#334155" stroke-width="1"/>`;
             
             const tx = cx + ((rOuter + rInner) / 2) * Math.cos(aMid);
-            const ty = cy + ((rOuter + rInner) / 2) * Math.sin(aMid) + 4;
-            svgContent += `<text x="${tx}" y="${ty}" fill="#fef08a" font-size="11" font-weight="bold" text-anchor="middle">${m.heb}</text>`;
+            const ty = cy + ((rOuter + rInner) / 2) * Math.sin(aMid);
+            svgContent += `<text x="${tx}" y="${ty - 1}" fill="#fef08a" font-size="10.5" font-weight="bold" text-anchor="middle">${m.heb}</text>`;
+            svgContent += `<text x="${tx}" y="${ty + 9}" fill="#7dd3fc" font-size="7" text-anchor="middle">${afrShort[idx]}</text>`;
+        });
+
+        const bodyCoords = {};
+        allBodies.forEach(b => {
+            const rad = (b.lon - 90) * Math.PI / 180;
+            b.px = cx + b.radius * Math.cos(rad);
+            b.py = cy + b.radius * Math.sin(rad);
+            bodyCoords[b.short] = b;
         });
 
         const colors = { 0: "#facc15", 60: "#38bdf8", 90: "#f87171", 120: "#4ade80", 180: "#e879f9" };
@@ -1918,9 +1969,11 @@ else { visualBox.style.display = "none"; } }
                 if (diff > 180) diff = 360 - diff;
                 for (const ang of [0, 60, 90, 120, 180]) {
                     if (Math.abs(diff - ang) <= 1.5) {
-                        const r1 = (astro.bodies[i].lon - 90) * Math.PI / 180;
-                        const r2 = (astro.bodies[j].lon - 90) * Math.PI / 180;
-                        svgContent += `<line x1="${cx + rPlanets * Math.cos(r1)}" y1="${cy + rPlanets * Math.sin(r1)}" x2="${cx + rPlanets * Math.cos(r2)}" y2="${cy + rPlanets * Math.sin(r2)}" stroke="${colors[ang]}" stroke-width="2" stroke-dasharray="${ang === 120 ? 'none' : '4,2'}"/>`;
+                        const b1 = bodyCoords[astro.bodies[i].short];
+                        const b2 = bodyCoords[astro.bodies[j].short];
+                        if (b1 && b2) {
+                            svgContent += `<line x1="${b1.px}" y1="${b1.py}" x2="${b2.px}" y2="${b2.py}" stroke="${colors[ang]}" stroke-width="2" stroke-dasharray="${ang === 120 ? 'none' : '4,2'}"/>`;
+                        }
                     }
                 }
             }
@@ -1928,11 +1981,8 @@ else { visualBox.style.display = "none"; } }
 
         const pColors = { Son: "#f59e0b", Maan: "#fef08a", Mer: "#94a3b8", Ven: "#38bdf8", Mar: "#ef4444", Jup: "#fb923c", Sat: "#c084fc", Ura: "#2dd4bf", Nep: "#6366f1" };
         allBodies.forEach(b => {
-            const rad = (b.lon - 90) * Math.PI / 180;
-            const px = cx + rPlanets * Math.cos(rad);
-            const py = cy + rPlanets * Math.sin(rad);
-            svgContent += `<circle cx="${px}" cy="${py}" r="6" fill="${pColors[b.short] || '#fff'}" stroke="#090d16" stroke-width="1.5"/>`;
-            svgContent += `<text x="${px}" y="${py - 9}" fill="#f8fafc" font-size="8.5" font-weight="bold" text-anchor="middle">${b.short}</text>`;
+            svgContent += `<circle cx="${b.px}" cy="${b.py}" r="5.5" fill="${pColors[b.short] || '#fff'}" stroke="#090d16" stroke-width="1.5"/>`;
+            svgContent += `<text x="${b.px}" y="${b.py - 8}" fill="#f8fafc" font-size="8.5" font-weight="bold" text-anchor="middle">${b.short}</text>`;
         });
 
         svg.innerHTML = svgContent;
