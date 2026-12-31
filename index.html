@@ -391,10 +391,26 @@
     <!-- VERSTELBARE OPSIES (Nou netjies onderaan) -->
     <div style="margin-top: 10px; border-top: 1px solid var(--border); padding-top: 15px;">
         <h3 style="color: var(--text-muted); font-size: 0.95rem; margin: 0 0 12px; text-transform: uppercase; letter-spacing: 1px;">⚙️ Kalender Instellings & Siklus-opsies</h3>
-                <div id="spaceWeatherBar" style="background:#0f172a; border:1px solid #334155; border-radius:8px; padding:8px 14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:0.85rem;">
-            <span>☀️ <strong>Lewendige Ruimteweer (NOAA):</strong> <span id="swStatusText" style="color:#94a3b8;">Laai sonaktiwiteit...</span></span>
-            <span id="swKpBadge" class="badge" style="background:#334155;">Kp: --</span>
+                        <div id="spaceWeatherBar" style="background:#0f172a; border:1px solid #334155; border-radius:10px; padding:10px 14px; margin-bottom:12px; font-size:0.85rem;">
+            <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+                <div>
+                    ☀️ <strong>Ruimteweer (NOAA):</strong> <span id="swStatusText" style="color:#94a3b8;">Laai sonaktiwiteit...</span>
+                </div>
+                <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+                    <span id="swFlareBadge" class="badge" style="background:#334155;">Vlam: --</span>
+                    <span id="swKpBadge" class="badge" style="background:#334155;">Kp: --</span>
+                    <button onclick="document.getElementById('swHelpBox').style.display = document.getElementById('swHelpBox').style.display === 'none' ? 'block' : 'none'" style="width:auto; margin:0; padding:3px 8px; font-size:0.75rem; background:#1e293b;">
+                        ℹ️ Wat beteken dit?
+                    </button>
+                </div>
+            </div>
+            <div id="swMagnitudeAlert" style="display:none; margin-top:6px; padding:6px 10px; background:#450a0a; border:1px solid #ef4444; border-radius:6px; color:#fca5a5; font-weight:bold;"></div>
+            <div id="swHelpBox" style="display:none; margin-top:8px; padding-top:8px; border-top:1px solid #1e293b; color:#cbd5e1; font-size:0.8rem; line-height:1.45;">
+                <strong>• Geomagnetiese Kp-indeks (0–9):</strong> Meet versteuring van Aarde se magneetveld. <strong>Kp 0–3</strong> = Rustig; <strong>Kp 4</strong> = Verhoogde sonwind; <strong>Kp 5–9</strong> = Geomagnetiese Storm (kan GPS, radio & kragnetwerke beïnvloed).<br>
+                <strong>• Sonvlamme (Order of Magnitude — elke klas is 10× sterker):</strong> <strong>B/C</strong> = Klein/Normaal; <strong>M-klas</strong> = 10× sterker (medium uitbarsting); <strong>X-klas</strong> = 100× sterker (groot sonuitbarsting wat radiogolwe en magnetosfeer ruk).
+            </div>
         </div>
+
 
         <div class="controls">
             <!-- 1. Ligging & Maan Waarneming -->
@@ -534,6 +550,19 @@
             </g>
         </svg>
         <div style="font-size:0.9rem; color:#f8fafc; margin-top:10px; line-height:1.4;" id="crescentHandGuide">--</div>
+    </div>
+    <!-- APARTE HEMELWIEL OPSPRINGVENSTER (Mazzaroth & Geometriese Belynings) -->
+    <div id="astroWheelBox" style="display:none; position:fixed; top:50%; left:50%; transform:translate(-50%, -50%); z-index:10000; width:94%; max-width:460px; background:#090d16; border:2px solid #a855f7; border-radius:14px; padding:16px; box-shadow:0 20px 60px rgba(0,0,0,0.9); text-align:center;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <span style="font-size:0.95rem; color:#e9d5ff; font-weight:bold;" id="astroWheelTitle">
+                🪐 Mazzaroth & Geometriese Belynings
+            </span>
+            <button onclick="document.getElementById('astroWheelBox').style.display='none'" style="width:auto; margin:0; padding:4px 10px; background:#dc2626; color:white; border:none; border-radius:6px; font-weight:bold;">
+                ✕ Maak Toe
+            </button>
+        </div>
+        <svg id="astroWheelSvg" viewBox="0 0 320 320" style="width:100%; max-width:320px; height:auto; margin:0 auto; display:block;"></svg>
+        <div id="astroWheelLegend" style="font-size:0.8rem; color:#cbd5e1; margin-top:8px; text-align:left; max-height:110px; overflow-y:auto; background:#0f172a; padding:8px; border-radius:8px;"></div>
     </div>
 
 <script>
@@ -1441,13 +1470,17 @@ else { visualBox.style.display = "none"; } }
             return norm(Math.atan2(y, x) * 180 / Math.PI);
         };
 
-        const bodies = [
+                const bodies = [
             { name: "Son", short: "Son", lon: sunLon },
+            { name: "Mer", short: "Mer", lon: calcGeoLon(252.25, 4.09233, 0.3871, 0.2056, 174.79) },
             { name: "Ven", short: "Ven", lon: calcGeoLon(181.98, 1.60213, 0.7233, 0.0068, 50.42) },
             { name: "Mar", short: "Mar", lon: calcGeoLon(355.43, 0.52403, 1.5237, 0.0934, 19.37) },
             { name: "Jup", short: "Jup", lon: calcGeoLon(34.35, 0.08309, 5.2026, 0.0485, 20.02) },
-            { name: "Sat", short: "Sat", lon: calcGeoLon(50.08, 0.03346, 9.5549, 0.0555, 317.02) }
+            { name: "Sat", short: "Sat", lon: calcGeoLon(50.08, 0.03346, 9.5549, 0.0555, 317.02) },
+            { name: "Ura", short: "Ura", lon: calcGeoLon(314.05, 0.01173, 19.2184, 0.0463, 142.59) },
+            { name: "Nep", short: "Nep", lon: calcGeoLon(304.35, 0.00598, 30.1104, 0.0095, 256.22) }
         ];
+
 
         const aspects = [
             { angle: 0,   sym: "☌", name: "Konjunksie (0°)", orb: 1.5 },
@@ -1486,7 +1519,8 @@ else { visualBox.style.display = "none"; } }
             });
         }
 
-        return { alignments: found, moonMaz: getMazzarothForLon(moonLon), sunMaz: getMazzarothForLon(sunLon) };
+        return { alignments: found, moonMaz: getMazzarothForLon(moonLon), sunMaz: getMazzarothForLon(sunLon), bodies };
+
     }
 
     // 3. Lewendige NOAA Ruimteweer + Outomatiese Logboek & Nota-stempel
@@ -1495,26 +1529,73 @@ else { visualBox.style.display = "none"; } }
 
     async function fetchSpaceWeather() {
         try {
-            const res = await fetch('https://services.' + 'swpc.noaa.gov/products/noaa-planetary-k-index.json');
-            const data = await res.json();
-            if (data && data.length > 1) {
-                const latest = data[data.length - 1];
+            // 1. Haal Geomagnetiese Kp-indeks
+            const kpUrl = 'https://services.' + 'swpc.noaa.gov/products/noaa-planetary-k-index.json';
+            const kpRes = await fetch(kpUrl);
+            const kpData = await kpRes.json();
+
+            // 2. Haal GOES Sonvlam X-ray data (B, C, M, X order of magnitude)
+            let flareClass = "Normaal";
+            let flareAlert = "";
+            try {
+                const xUrl = 'https://services.' + 'swpc.noaa.gov/json/goes/primary/xrays-6-hour.json';
+                const xRes = await fetch(xUrl);
+                const xData = await xRes.json();
+                if (xData && xData.length > 0) {
+                    const latestFlux = parseFloat(xData[xData.length - 1].flux);
+                    if (latestFlux >= 1e-4) {
+                        flareClass = `X${(latestFlux / 1e-4).toFixed(1)}`;
+                        flareAlert = `⚠️ GROOT SONUITBARSTING (${flareClass}-Klas — 100× sterker as C-klas!)`;
+                    } else if (latestFlux >= 1e-5) {
+                        flareClass = `M${(latestFlux / 1e-5).toFixed(1)}`;
+                        flareAlert = `⚡ MEDIUM SONUITBARSTING (${flareClass}-Klas — 10× order-of-magnitude sprong!)`;
+                    } else if (latestFlux >= 1e-6) {
+                        flareClass = `C${(latestFlux / 1e-6).toFixed(1)}`;
+                    } else {
+                        flareClass = `B${(latestFlux / 1e-7).toFixed(1)}`;
+                    }
+                }
+            } catch (xe) {}
+
+            if (kpData && kpData.length > 2) {
+                const latest = kpData[kpData.length - 1];
+                const prev = kpData[kpData.length - 2];
                 const kp = parseFloat(latest[1]);
+                const prevKp = parseFloat(prev[1]);
+                const kpJump = kp - prevKp;
+
                 const kpBadge = document.getElementById('swKpBadge');
+                const flareBadge = document.getElementById('swFlareBadge');
                 const swText = document.getElementById('swStatusText');
+                const alertBox = document.getElementById('swMagnitudeAlert');
                 
-                let statusDesc = "Rustige Ruimteweer";
-                if (kp >= 5) statusDesc = "Geomagnetiese Storm Aktief!";
-                else if (kp >= 4) statusDesc = "Verhoogde Sonwind";
+                let statusDesc = "Rustige Ruimteweer (Kp 0–3)";
+                if (kp >= 5) statusDesc = `Geomagnetiese Storm G${Math.min(5, Math.floor(kp - 4))} Aktief!`;
+                else if (kp >= 4) statusDesc = "Verhoogde Sonwind / Onstabiele Magnetosfeer";
 
-                latestSwSummary = `NOAA Ruimteweer: Kp ${kp.toFixed(1)} (${statusDesc})`;
+                latestSwSummary = `NOAA: Kp ${kp.toFixed(1)} | Sonvlam: ${flareClass} (${statusDesc})`;
 
-                const info = getTodayBiblicalInfo();
-                if (info.bibDay >= 1 && info.bibDay <= monthDays) {
-                    const todayKey = `${currentMonth}-${info.bibDay}`;
-                    if (!swLog[todayKey] || kp > swLog[todayKey].kp) {
-                        swLog[todayKey] = { kp: kp, desc: statusDesc, time: new Date().toLocaleTimeString('af-ZA', { hour: '2-digit', minute: '2-digit' }) };
-                        localStorage.setItem('bibCalSwLogV1', JSON.stringify(swLog));
+                let alerts = [];
+                if (flareAlert) alerts.push(flareAlert);
+                if (kpJump >= 2.0) alerts.push(`📈 SKIELIKE MAGNETIESE SKOK: Kp het met +${kpJump.toFixed(1)} eenhede gespring!`);
+                
+                if (alertBox) {
+                    if (alerts.length > 0) {
+                        alertBox.style.display = "block";
+                        alertBox.innerHTML = alerts.join("<br>");
+                    } else {
+                        alertBox.style.display = "none";
+                    }
+                }
+
+                if (typeof getTodayBiblicalInfo === 'function') {
+                    const info = getTodayBiblicalInfo();
+                    if (info.bibDay >= 1 && info.bibDay <= monthDays) {
+                        const todayKey = `${currentMonth}-${info.bibDay}`;
+                        if (!swLog[todayKey] || kp > swLog[todayKey].kp) {
+                            swLog[todayKey] = { kp: kp, flare: flareClass, desc: statusDesc, time: new Date().toLocaleTimeString('af-ZA', { hour: '2-digit', minute: '2-digit' }) };
+                            localStorage.setItem('bibCalSwLogV1', JSON.stringify(swLog));
+                        }
                     }
                 }
 
@@ -1524,13 +1605,17 @@ else { visualBox.style.display = "none"; } }
                     swText.innerText = statusDesc;
                     swText.style.color = kp >= 5 ? "#fca5a5" : (kp >= 4 ? "#fde047" : "#86efac");
                 }
+                if (flareBadge) {
+                    flareBadge.innerText = `Vlam: ${flareClass}`;
+                    flareBadge.style.background = flareClass.startsWith('X') ? "#dc2626" : (flareClass.startsWith('M') ? "#d97706" : "#0284c7");
+                }
             }
         } catch (e) {
             const swText = document.getElementById('swStatusText');
-            if (swText) swText.innerText = "Vanlyn (Wys gestoorde logboek indien beskikbaar)";
+            if (swText) swText.innerText = "Vanlyn (Kon nie NOAA bereik nie)";
         }
     }
-       setTimeout(fetchSpaceWeather, 1500);
+    setTimeout(fetchSpaceWeather, 1500);
 
     function stampSpaceWeatherToNote() {
         const box = document.getElementById('dayNoteInput');
@@ -1796,6 +1881,68 @@ else { visualBox.style.display = "none"; } }
         a.download = "Bybelse-Kalender-Notas.txt";
         a.click();
     }
+    function openAstroWheel() {
+        const astroParts = startDateStr.split('-').map(Number);
+        const targetDate = new Date(astroParts[0], astroParts[1] - 1, astroParts[2] + selectedDay);
+        const astro = getPlanetaryAlignmentsForDate(targetDate);
+        
+        const d = (targetDate.getTime() - Date.UTC(2000, 0, 1, 12, 0, 0)) / 86400000;
+        const moonLon = (((218.316 + 13.176396 * d) % 360) + 360) % 360;
+        const allBodies = [...astro.bodies, { name: "Maan", short: "Maan", lon: moonLon }];
+
+        const svg = document.getElementById('astroWheelSvg');
+        const cx = 160, cy = 160, rOuter = 142, rInner = 112, rPlanets = 85;
+        let svgContent = `
+            <circle cx="${cx}" cy="${cy}" r="${rOuter}" fill="#0f172a" stroke="#334155" stroke-width="1.5"/>
+            <circle cx="${cx}" cy="${cy}" r="${rInner}" fill="#090d16" stroke="#334155" stroke-width="1"/>
+            <circle cx="${cx}" cy="${cy}" r="14" fill="#1e293b" stroke="#475569"/>
+            <text x="${cx}" y="${cy + 3}" fill="#94a3b8" font-size="8" text-anchor="middle">AARDE</text>
+        `;
+
+        mazzarothBelt.forEach((m, idx) => {
+            const a1 = (idx * 30 - 90) * Math.PI / 180;
+            const aMid = ((idx * 30 + 15) - 90) * Math.PI / 180;
+            const x1 = cx + rInner * Math.cos(a1), y1 = cy + rInner * Math.sin(a1);
+            const x2 = cx + rOuter * Math.cos(a1), y2 = cy + rOuter * Math.sin(a1);
+            svgContent += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#334155" stroke-width="1"/>`;
+            
+            const tx = cx + ((rOuter + rInner) / 2) * Math.cos(aMid);
+            const ty = cy + ((rOuter + rInner) / 2) * Math.sin(aMid) + 4;
+            svgContent += `<text x="${tx}" y="${ty}" fill="#fef08a" font-size="11" font-weight="bold" text-anchor="middle">${m.heb}</text>`;
+        });
+
+        const colors = { 0: "#facc15", 60: "#38bdf8", 90: "#f87171", 120: "#4ade80", 180: "#e879f9" };
+        for (let i = 0; i < astro.bodies.length; i++) {
+            for (let j = i + 1; j < astro.bodies.length; j++) {
+                let diff = Math.abs(astro.bodies[i].lon - astro.bodies[j].lon);
+                if (diff > 180) diff = 360 - diff;
+                for (const ang of [0, 60, 90, 120, 180]) {
+                    if (Math.abs(diff - ang) <= 1.5) {
+                        const r1 = (astro.bodies[i].lon - 90) * Math.PI / 180;
+                        const r2 = (astro.bodies[j].lon - 90) * Math.PI / 180;
+                        svgContent += `<line x1="${cx + rPlanets * Math.cos(r1)}" y1="${cy + rPlanets * Math.sin(r1)}" x2="${cx + rPlanets * Math.cos(r2)}" y2="${cy + rPlanets * Math.sin(r2)}" stroke="${colors[ang]}" stroke-width="2" stroke-dasharray="${ang === 120 ? 'none' : '4,2'}"/>`;
+                    }
+                }
+            }
+        }
+
+        const pColors = { Son: "#f59e0b", Maan: "#fef08a", Mer: "#94a3b8", Ven: "#38bdf8", Mar: "#ef4444", Jup: "#fb923c", Sat: "#c084fc", Ura: "#2dd4bf", Nep: "#6366f1" };
+        allBodies.forEach(b => {
+            const rad = (b.lon - 90) * Math.PI / 180;
+            const px = cx + rPlanets * Math.cos(rad);
+            const py = cy + rPlanets * Math.sin(rad);
+            svgContent += `<circle cx="${px}" cy="${py}" r="6" fill="${pColors[b.short] || '#fff'}" stroke="#090d16" stroke-width="1.5"/>`;
+            svgContent += `<text x="${px}" y="${py - 9}" fill="#f8fafc" font-size="8.5" font-weight="bold" text-anchor="middle">${b.short}</text>`;
+        });
+
+        svg.innerHTML = svgContent;
+        document.getElementById('astroWheelTitle').innerText = `🪐 ${monthNames[currentMonth]} Dag ${selectedDay} — Hemelwiel`;
+        document.getElementById('astroWheelLegend').innerHTML = astro.alignments.length > 0 
+            ? astro.alignments.map(a => `<div style="margin-bottom:4px;">${a.detail}</div>`).join('')
+            : "Geen presiese geometriese belyning (binne 1.5°) vandag nie. Groen lyne = 120° Driehoek, Pers = 180° Opposisie, Rooi = 90° Kwadratuur.";
+        
+        document.getElementById('astroWheelBox').style.display = "block";
+    }
 
     function showScripture() {
         const key = `${currentMonth}-${selectedDay}`;
@@ -1846,6 +1993,8 @@ else { visualBox.style.display = "none"; } }
         if (loggedSw) {
             astroHtml += `<div style="margin-top:4px; color:#38bdf8;">☀️ <strong>Gelogde Ruimteweer (${loggedSw.time}):</strong> Kp ${loggedSw.kp.toFixed(1)} — ${loggedSw.desc}</div>`;
         }
+            astroHtml += `<div style="margin-top:6px;"><button onclick="openAstroWheel()" style="width:auto; padding:4px 10px; font-size:0.8rem; background:#3b0764; border-color:#a855f7; color:#f3e8ff;">🪐 Bekyk Visuele Hemelwiel & Geometrie</button></div>`;
+
         const astroDiv = document.createElement('div');
         astroDiv.className = 'scripture-item';
         astroDiv.style.borderLeftColor = '#a855f7';
