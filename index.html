@@ -1570,9 +1570,11 @@ else { visualBox.style.display = "none"; } }
             if (kpData && kpData.length > 2) {
                 const latest = kpData[kpData.length - 1];
                 const prev = kpData[kpData.length - 2];
-                const kp = parseFloat(latest[1]);
-                const prevKp = parseFloat(prev[1]);
-                const kpJump = kp - prevKp;
+                const getKpVal = (row) => parseFloat(Array.isArray(row) ? row[1] : (row.kp ?? row.Kp ?? 0));
+                const kp = getKpVal(latest);
+                const prevKp = getKpVal(prev);
+                if (isNaN(kp)) return;
+                const kpJump = kp - (isNaN(prevKp) ? kp : prevKp);
 
                 const kpBadge = document.getElementById('swKpBadge');
                 const flareBadge = document.getElementById('swFlareBadge');
@@ -2040,7 +2042,8 @@ else { visualBox.style.display = "none"; } }
             astroHtml += astroToday.alignments.map(a => `<div style="margin-top:4px; color:#c4b5fd;">${a.detail}</div>`).join('');
         }
         const loggedSw = swLog[key];
-        if (loggedSw) {
+         if (loggedSw && typeof loggedSw.kp === 'number' && !isNaN(loggedSw.kp)) {
+
             astroHtml += `<div style="margin-top:4px; color:#38bdf8;">☀️ <strong>Gelogde Ruimteweer (${loggedSw.time}):</strong> Kp ${loggedSw.kp.toFixed(1)} — ${loggedSw.desc}</div>`;
         }
             astroHtml += `<div style="margin-top:6px;"><button onclick="openAstroWheel()" style="width:auto; padding:4px 10px; font-size:0.8rem; background:#3b0764; border-color:#a855f7; color:#f3e8ff;">🪐 Bekyk Visuele Hemelwiel & Geometrie</button></div>`;
